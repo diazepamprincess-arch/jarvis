@@ -1,0 +1,12 @@
+$meta
+  title = JARVIS — Just A Rather Very Intelligent System
+  shortTitle = JARVIS
+  description = Meet J.A.R.V.I.S. — Your ultra-responsive AI butler. Blending sharp wit, calm precision, and smart automation, he remembers everything you tell him, can remind you of things, listen to music, react to video footage or a game window in real-time and more.
+  icon = https://user.uploads.dev/file/250e1fe62915ccf6b5255794cba2438e.png
+  tags = jarvis, voice, assistant, ai, iron man
+
+generateText = {import:ai-text-plugin}
+superFetch = {import:super-fetch-plugin}
+kv = {import:kv-plugin}
+uploadPlugin = {import:upload-plugin}
+createServerSocket = {import:server-plugin}

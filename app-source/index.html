@@ -1,0 +1,149 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="src/studio/app.css">
+<style>
+  body { text-align:left; background:#010407; color:#E6FBF9; margin:0; }
+  #root { min-height:100vh; transition: filter .8s ease; }
+  #classicLink { position:fixed; right:10px; bottom:8px; z-index:9999; font-size:11px; color:#2a5a72; text-decoration:none; font-family:monospace; opacity:.7; }
+  #classicLink:hover { opacity:1; color:#2EE6D6; }
+  /* Size-reference pin: Tailwind v4 puts utilities in @layer utilities, which
+     loses to the platform's unlayered normalize.css h1 rule (2em). Re-pin the
+     orb label to its designed 9px / tight margins so orb, label and chat-top
+     match the reference layout. Unlayered on purpose — must beat normalize. */
+  #root main h1.font-display {
+    font-size: 9px !important;
+    line-height: 1.5;
+    font-weight: 500;
+    letter-spacing: 0.42em;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  #root main h1.font-display.-mt-4 { margin-top: -1rem !important; }
+  #root main h1.font-display.mt-0\.5 { margin-top: 0.125rem !important; }
+  /* Reference-spacing: on tall viewports add the reference's orb→title→chat
+     air (title ~400, chat-top ~420 at 749x803). Gated by height so short
+     viewports keep the compact fit (main is overflow-hidden). */
+  @media (min-height: 760px) {
+    #root main h1.font-display.-mt-4 { margin-top: 44px !important; }
+  }
+  /* Active Watch/Listen icons: same cyan as the active text + subtle glow. */
+  #root button[aria-label="Stop Watching Screen"],
+  #root button[aria-label="Watch Video File"][class*="amber"],
+  #root button[aria-label="Stop Listening to Audio Output"] {
+    color: #2EE6D6 !important;
+    filter: drop-shadow(0 0 6px rgba(46, 230, 214, 0.55)) !important;
+  }
+  /* Call transcript: Jarvis's words fade-appear like normal messages. The
+     companion re-triggers this as streamed text grows (class restart). */
+  @keyframes jarvis-call-text-in {
+    from { opacity: 0; transform: translateY(4px); filter: brightness(.55); clip-path: inset(0 0 100% 0); }
+    to { opacity: 1; transform: none; filter: none; clip-path: inset(0 0 0% 0); }
+  }
+  .jarvis-call-text-in { animation: jarvis-call-text-in .55s cubic-bezier(.22,1,.36,1); }
+  @media (prefers-reduced-motion: reduce) { .jarvis-call-text-in { animation: none; } }
+  /* Mobile call ergonomics: no double-tap zoom delay on controls, and no
+     pull-to-refresh yanking the page mid-call. */
+  #root button { touch-action: manipulation; }
+  #root { overscroll-behavior-y: contain; }
+</style>
+<div id="root"></div>
+<script type="text/x-server-plugin">
+// Owner voice vault v2: keys sealed in state, served to EVERY browser so voice
+// works with zero setup (fresh devices, incognito included) — unlimited public
+// fetches, no per-group or global caps (auth/quota live at the providers).
+// Seeding stays owner-only (conn.isDev — the platform sets it, clients cannot
+// fake it). Plaintext lives only in state (never in this public source) and in
+// each device's own localStorage. Sharing means any technical visitor can read
+// their own copy from their browser — inherent to zero-setup sharing, not a
+// leak: nothing is ever in code, files, URLs, or caches.
+var VAULT_SLOTS = ["primary_key", "secondary_key", "listening_key", "songid_key", "primary_voice", "secondary_voice"];
+function vaultCleanKeys(keys) {
+  var clean = {};
+  for (var i = 0; i < VAULT_SLOTS.length; i++) {
+    var k = VAULT_SLOTS[i], v = keys ? keys[k] : null;
+    if (typeof v === "string" && v.length > 0 && v.length <= 500) clean[k] = v;
+  }
+  return clean;
+}
+function vaultLoad() {
+  // Length-prefixed layout: [4-byte LE n][JSON, n bytes]. Only the used slice
+  // is ever decoded — never the whole state (handler CPU budget). Reads old
+  // v1/v2 payloads alike; only the sealed keys are ever used.
+  var blank = { keys: {} };
+  try {
+    if (state.length < 4) return blank;
+    var n = state[0] | (state[1] << 8) | (state[2] << 16) | (state[3] << 24);
+    if (n <= 0 || n > state.length - 4) return blank;
+    var o = JSON.parse(new TextDecoder().decode(state.subarray(4, 4 + n)));
+    if (o && typeof o === "object" && o.keys && typeof o.keys === "object") return { keys: vaultCleanKeys(o.keys) };
+  } catch (e) {}
+  return blank;
+}
+function vaultSave(v) {
+  var bytes = new TextEncoder().encode(JSON.stringify({ v: 2, keys: vaultCleanKeys(v.keys) }));
+  if (4 + bytes.length > state.length) throw new Error("vault full");
+  state.fill(0, 0, 4 + bytes.length);
+  var n = bytes.length;
+  state[0] = n & 255; state[1] = (n >> 8) & 255; state[2] = (n >> 16) & 255; state[3] = (n >> 24) & 255;
+  state.set(bytes, 4);
+}
+self.rpc = {
+  vaultSeed: function (ctx, data) {
+    if (!ctx.conn.isDev) throw new Error("unauthorized");
+    var o = null;
+    try { o = JSON.parse(String(data || "")); } catch (e) { throw new Error("bad parcel"); }
+    if (!o || typeof o.keys !== "object") throw new Error("bad parcel");
+    var v = vaultLoad();
+    v.keys = vaultCleanKeys(o.keys);
+    if (!Object.keys(v.keys).length) throw new Error("nothing to seal");
+    vaultSave(v);
+    return "ok";
+  },
+  vaultStatus: function (ctx) {
+    if (!ctx.conn.isDev) throw new Error("unauthorized");
+    var v = vaultLoad(), filled = [];
+    for (var i = 0; i < VAULT_SLOTS.length; i++) if (v.keys[VAULT_SLOTS[i]]) filled.push(VAULT_SLOTS[i]);
+    return JSON.stringify({ filled: filled });
+  },
+  vaultFetch: function (ctx) {
+    // Unlimited: no per-group or global caps, no counters, no writes. Any
+    // browser — fresh device, private window — gets the sealed slots.
+    var v = vaultLoad();
+    return JSON.stringify({ v: 2, keys: v.keys });
+  }
+};
+</script>
+<script>
+  // Kill the platform's unlayered normalize.css: it beats Tailwind v4's layered
+  // utilities (h1{font-size:2em}, main{display:block}, button{font:inherit},
+  // canvas{display:inline-block} all override the app's design). Tailwind's own
+  // preflight (in app.css) already provides the resets this app was built for.
+  // NOTE: match the versioned banner only — our own <style> mentions the word
+  // normalize and must survive.
+  try {
+    document.querySelectorAll("style").forEach(function (s) {
+      if ((s.textContent || "").indexOf("normalize.css v") !== -1) s.remove();
+    });
+  } catch (e) {}
+  // Browser tab: orb icon + bare "J.A.R.V.I.S" title (overrides $meta title).
+  document.title = "J.A.R.V.I.S";
+  for (const [rel, sizes] of [["icon", undefined], ["apple-touch-icon", undefined]]) {
+    const l = document.createElement("link");
+    l.rel = rel; l.type = "image/png"; l.href = "src/orb-icon.png?v=2";
+    if (sizes) l.sizes = sizes;
+    document.head.appendChild(l);
+  }
+</script>
+<a id="classicLink" href="src/classic-jarvis.html" target="_blank" rel="noopener" title="Open the classic JARVIS interface">classic</a>
+<script src="src/studio/shim-core.js"></script>
+<script src="src/studio/shim-chat.js"></script>
+<script src="src/studio/shim-voice.js"></script>
+<script src="src/studio/shim-media.js"></script>
+<script src="src/studio/shim-live.js"></script>
+<script src="src/studio/scroll-follow.js"></script>
+<script src="src/studio/sync.js"></script>
+<script src="src/studio/vault.js"></script>
+<script src="src/studio/companion.js"></script>
+<script src="src/studio/call-stability.js"></script>
+<script src="src/studio/sfx.js"></script>
+<script type="module" src="src/studio/app.js?v=246"></script>

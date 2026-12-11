@@ -1,0 +1,2726 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+  body { text-align:left; background:#020a12; color:#c9f1ff; font-family:"Segoe UI",system-ui,sans-serif; margin:0; }
+  #appCtn { max-width:860px; margin:0 auto; padding:16px 16px 40px; }
+  #topBarEl { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  #titleEl { font-size:22px; letter-spacing:4px; color:#00e5ff; text-shadow:0 0 12px #00e5ff88; margin:0; }
+  #subEl { font-size:12px; color:#6fb7cc; letter-spacing:1px; }
+  #coreWrapEl { display:flex; justify-content:center; padding:18px 0 6px; }
+  #coreEl { width:170px; height:170px; border-radius:50%; position:relative;
+    border:none; box-shadow:0 0 18px rgba(0,150,150,.14), inset 0 0 24px rgba(0,60,60,.22); }
+  #orbRingEl { position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+  #coreEl::after { content:""; position:absolute; inset:38px; border-radius:50%;
+    background:radial-gradient(circle,#04161a 0%,#0a2c31 55%,#020a0c 100%);
+    box-shadow:inset 0 0 22px #000, 0 0 16px rgba(0,140,140,.22);
+    transform:scale(var(--orb-s,1)); }
+  #coreEl.listening::after { animation:pulse 1.1s ease-in-out infinite; }
+  #coreEl.thinking::after { animation:thinkFade 2.8s ease-in-out infinite; }
+  #coreEl.speaking::after { animation:pulse .8s ease-in-out infinite; }
+  #coreEl.live::after { animation:none; transform:scale(var(--orb-s,1)); filter:brightness(var(--orb-g,1)); }
+  @keyframes pulse { 0%,100% { filter:brightness(1);} 50% { filter:brightness(1.6);} }
+  @keyframes thinkFade { 0%,100% { filter:brightness(1);} 50% { filter:brightness(1.35);} }
+  @keyframes blink { 0%,100% {opacity:1;} 50% {opacity:.25;} }
+  #statusEl { text-align:center; letter-spacing:3px; font-size:13px; color:#00e5ff; min-height:20px; }
+  #statusEl.busy { animation:blink 1s infinite; }
+  #logCtn { margin:14px 0; border:1px solid #0a3d55; border-radius:12px; background:#031724cc;
+    height:min(42vh,360px); overflow-y:auto; padding:12px; }
+  .msg { margin:8px 0; padding:8px 10px; border-radius:8px; max-width:95%; white-space:pre-wrap; font-size:14px; line-height:1.45; }
+  .msg.user { background:#0a2f44; border:1px solid #14506e; margin-left:auto; color:#e8fbff; }
+  .msg.jarvis { background:#02141f; border:1px solid #00e5ff44; color:#c9f1ff; }
+  .msg { animation:msgIn .45s ease; }
+  @keyframes msgIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  .msg.jarvis span.w { opacity:.42; transition:opacity .35s ease; text-shadow:none; }
+  .msg.jarvis span.w.on { opacity:1; text-shadow:0 0 8px rgba(0,229,255,.28); }
+  .msg.jarvis span.w.live { opacity:.4; font-style:italic; }
+  .msg.sys { background:transparent; border:1px dashed #2a5a72; color:#7fb9cd; font-size:12px; }
+  #inputRowEl { display:flex; gap:8px; }
+  #msgInput { flex:1; background:#031724; border:1px solid #0a3d55; color:#dff6ff; border-radius:8px; padding:10px; font-size:14px; }
+  #memMenuEl { margin-top:8px; border:1px solid #0a3d55; border-radius:10px; padding:10px; font-size:13px; color:#9fd3e4; }
+  #memMenuEl summary { cursor:pointer; color:#00e5ff; letter-spacing:1px; }
+  #memStateEl { margin-top:8px; font-size:12px; color:#7fb9cd; }
+  #memRowEl { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  #memInput { width:100%; box-sizing:border-box; margin-top:8px; background:#02141f; border:1px solid #0a3d55; color:#dff6ff; border-radius:6px; padding:8px; font-size:12px; font-family:monospace; }
+  #memFileInput { margin-top:8px; font-size:12px; color:#7fb9cd; }
+  button { background:#03293d; border:1px solid #00e5ff88; color:#bff1ff; border-radius:8px; padding:10px 14px; cursor:pointer; font-size:14px; }
+  button:hover { background:#063a54; }
+  button:disabled { opacity:.45; cursor:default; }
+  #controlsEl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:13px; }
+  .switch { display:inline-flex; align-items:center; gap:8px; border:1px solid #00e5ff88; border-radius:20px; padding:6px 12px; cursor:pointer; user-select:none; }
+  .switch input { accent-color:#00e5ff; width:16px; height:16px; }
+  #settingsEl { margin-top:12px; border:1px solid #0a3d55; border-radius:10px; padding:10px; font-size:13px; color:#9fd3e4; }
+  #settingsEl summary { cursor:pointer; color:#00e5ff; letter-spacing:1px; }
+  #keyInput { width:100%; box-sizing:border-box; margin-top:8px; background:#02141f; border:1px solid #0a3d55; color:#dff6ff; border-radius:6px; padding:8px; }
+  #keyRowEl { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center; }
+  #modelSelect { background:#02141f; color:#dff6ff; border:1px solid #0a3d55; border-radius:6px; padding:8px; }
+  #hintEl { font-size:12px; color:#6fa5b8; margin-top:8px; line-height:1.5; }
+  #watchWrapEl { display:flex; justify-content:center; }
+  #watchVideoEl { width:168px; border-radius:8px; border:1px solid #0a3d55; margin-top:6px; }
+  #watchVideoEl[hidden] { display:none; }
+  #watchRowEl { display:flex; gap:12px; margin-top:8px; flex-wrap:wrap; align-items:center; font-size:13px; color:#9fd3e4; }
+  #watchRowEl select { background:#02141f; color:#dff6ff; border:1px solid #0a3d55; border-radius:6px; padding:6px; }
+  #micSelectEl { background:#02141f; color:#dff6ff; border:1px solid #0a3d55; border-radius:6px; padding:8px; max-width:200px; }
+  #micSelectEl[hidden] { display:none; }
+  #micMeterWrapEl { display:inline-block; width:64px; height:8px; border:1px solid #0a3d55; border-radius:4px; overflow:hidden; vertical-align:middle; }
+  #micMeterWrapEl[hidden] { display:none; }
+  #micMeterEl { height:100%; width:0%; background:#00e5ff; }
+  #popoutBadgeEl { display:none; text-align:center; font-size:11px; letter-spacing:2px; color:#7fd8ef; border:1px dashed #0a3d55; border-radius:8px; padding:6px; margin-top:10px; }
+  body.popout #popoutBadgeEl { display:block; }
+  body.popout #appCtn { padding:10px 10px 24px; }
+  body.popout #titleEl { font-size:17px; }
+  body.popout #coreEl { width:116px; height:116px; }
+  body.popout #coreEl::before { inset:9px; }
+  body.popout #coreEl::after { inset:23px; }
+  body.popout #logCtn { height:min(46vh,400px); }
+  /* Pop-out only: slim single-row header, orb hard at the top, chat directly under it. */
+  body.popout #appCtn { max-width:none; height:100vh; box-sizing:border-box;
+    display:flex; flex-direction:column; padding:8px 10px 12px; }
+  body.popout #topBarEl { flex-wrap:nowrap; }
+  body.popout #subEl { display:none; }
+  body.popout #titleEl { font-size:15px; letter-spacing:3px; }
+  body.popout .switch { padding:4px 10px; font-size:12px; }
+  body.popout #coreWrapEl { padding:4px 0 2px; }
+  body.popout #coreEl { width:104px; height:104px; }
+  body.popout #coreEl::before { inset:8px; }
+  body.popout #coreEl::after { inset:20px; }
+  body.popout #statusEl { font-size:11px; letter-spacing:2px; min-height:16px; }
+  body.popout #popoutBadgeEl { display:none; }
+  body.popout #logCtn { padding:8px 2px;
+    flex:1 1 auto; height:auto; min-height:0; }
+  body.popout #popoutBtn { display:none; }
+  body.popout #keyStateEl { font-size:11px; }
+  /* ---- polish pass: quieter Jarvis HUD (refinement overrides) ---- */
+  body { background:radial-gradient(1200px 800px at 50% -10%, #03121a 0%, #01070c 55%, #000203 100%); }
+  #appCtn { max-width:820px; }
+  #titleEl { font-family:Rajdhani,"Segoe UI",system-ui,sans-serif; font-weight:600; letter-spacing:6px; text-shadow:0 0 14px rgba(0,229,255,.45); }
+  #subEl { letter-spacing:3px; font-size:11px; color:#5f96a9; }
+  #statusEl { font-family:"Share Tech Mono",ui-monospace,monospace; font-size:12px; letter-spacing:3px; color:#7fd8ef; }
+  #statusEl.busy { animation:softPulse 1.8s ease-in-out infinite; }
+  @keyframes softPulse { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+  #logCtn { border-color:rgba(10,61,85,.35); background:rgba(0,6,11,.92); scrollbar-width:thin; scrollbar-color:#0e4a63 transparent; }
+  #logCtn::-webkit-scrollbar { width:8px; }
+  #logCtn::-webkit-scrollbar-thumb { background:#0e4a63; border-radius:4px; }
+  .msg { border-radius:10px; animation:msgInSoft .25s ease; }
+  @keyframes msgInSoft { from { opacity:0; } to { opacity:1; } }
+  .msg.user { background:rgba(4,22,32,.85); border-color:rgba(20,80,110,.30); }
+  .msg.jarvis { background:rgba(2,20,31,.8); border-color:rgba(0,229,255,.16); }
+  .msg.sys { font-size:11px; color:#5f96a9; }
+  #msgInput { border-radius:10px; border-color:rgba(10,61,85,.45); background:#010c13; font-family:"Share Tech Mono",ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.3px; }
+  #msgInput:focus { outline:none; border-color:rgba(0,229,255,.5); box-shadow:0 0 0 2px rgba(0,229,255,.12); }
+  /* Chat typeface: full HUD terminal voice — everyone speaks Share Tech Mono;
+     sys lines stay small + dim. */
+  .msg.user { font-family:"Share Tech Mono",ui-monospace,SFMono-Regular,Menlo,monospace; font-size:14px; line-height:1.6; letter-spacing:.3px; }
+  .msg.jarvis { font-family:"Share Tech Mono",ui-monospace,SFMono-Regular,Menlo,monospace; font-size:14px; line-height:1.6; letter-spacing:.3px; color:#d3f4ff; text-shadow:0 0 8px rgba(0,229,255,.22); }
+  button { background:rgba(2,18,28,.65); border:1px solid rgba(0,229,255,.32); border-radius:9px; padding:9px 13px;
+    font-family:Rajdhani,"Segoe UI",system-ui,sans-serif; font-weight:600; letter-spacing:1.5px; font-size:13px;
+    transition:background .15s ease, box-shadow .15s ease; }
+  button:hover { background:rgba(6,58,84,.7); box-shadow:0 0 10px rgba(0,229,255,.14); }
+  #controlsEl { font-size:12px; gap:8px; }
+  .switch { border-color:rgba(0,229,255,.32); background:rgba(3,41,61,.35); border-radius:16px; padding:5px 11px; font-size:12px;
+    font-family:Rajdhani,"Segoe UI",system-ui,sans-serif; font-weight:600; letter-spacing:1.5px; }
+  #keyStateEl { font-family:"Share Tech Mono",ui-monospace,monospace; font-size:11px; color:#5f96a9; }
+  #settingsEl, #memMenuEl { border-radius:10px; background:rgba(1,9,14,.65); border-color:rgba(10,61,85,.4); }
+  #settingsEl summary, #memMenuEl summary { font-family:Rajdhani,"Segoe UI",system-ui,sans-serif; font-weight:600; letter-spacing:2px; font-size:13px; }
+  #hintEl { color:#5f96a9; }
+  select { border-radius:8px; }
+  input[type="range"] { accent-color:#00e5ff; }
+  #coreWrapEl { padding:14px 0 4px; }
+  #popoutBadgeEl { color:#5f96a9; }
+  /* ---- cinematic boot intro: from black, Jarvis materialises, then the console assembles beneath him ---- */
+  @keyframes introBlack { from { opacity:1; } to { opacity:0; } }
+  @keyframes introZoom { from { opacity:0; transform:scale(0); filter:brightness(3); } 55% { opacity:1; filter:brightness(1.5); } to { opacity:1; transform:scale(1); filter:brightness(1); } }
+  @keyframes introRise { from { opacity:0; transform:translateY(36vh); } 40% { opacity:1; } to { opacity:1; transform:translateY(0); } }
+  @keyframes introFade { from { opacity:0; } to { opacity:1; } }
+  @keyframes introWipeUp { from { opacity:0; transform:translateY(34px); clip-path:inset(100% 0 0 0); } 30% { opacity:1; } to { opacity:1; transform:translateY(0); clip-path:inset(0 0 0 0); } }
+  body::before { content:""; position:fixed; inset:0; background:#000; z-index:50; pointer-events:none; animation:introBlack 1.2s ease-out both; }
+  #coreWrapEl { animation:introRise 3.2s cubic-bezier(.2,.7,.2,1) .3s both; }
+  #coreEl { animation:introZoom 2.4s cubic-bezier(.2,.7,.2,1) .3s both; }
+  #statusEl { animation:introFade 1.4s ease 2s both; }
+  #topBarEl { animation:introFade 1.4s ease 2.4s both; }
+  #watchWrapEl { animation:introFade 1.2s ease 2.6s both; }
+  #popoutBadgeEl { animation:introFade 1.2s ease 2.8s both; }
+  #logCtn { animation:introWipeUp 1.6s cubic-bezier(.2,.7,.2,1) 2.2s both; }
+  #inputRowEl { animation:introWipeUp 1.4s cubic-bezier(.2,.7,.2,1) 2.5s both; }
+  #controlsEl { animation:introWipeUp 1.4s cubic-bezier(.2,.7,.2,1) 2.7s both; }
+  #settingsEl, #memMenuEl { animation:introFade 1.4s ease 3s both; }
+  @media (prefers-reduced-motion: reduce) {
+    body::before, #topBarEl, #coreWrapEl, #coreEl, #statusEl, #watchWrapEl, #popoutBadgeEl,
+    #logCtn, #inputRowEl, #controlsEl, #settingsEl, #memMenuEl { animation:none !important; }
+  }
+  /* ---- minimal reference layout: orb, live status, input hairline, icon bar ---- */
+  #topBarEl[hidden] { display:none !important; }
+  body { background:#010304; }
+  #appCtn { max-width:560px; padding:20px 18px 28px; }
+  #coreWrapEl { padding:34px 0 10px; }
+  #coreEl { width:min(64vw,280px); height:min(64vw,280px); }
+  #coreEl::after { inset:22%; }
+  body.popout #coreEl { width:min(52vw,200px); height:min(52vw,200px); }
+  #statusEl { font-size:12px; letter-spacing:6px; color:#7d99a6; text-indent:6px; }
+  #statusEl.busy { color:#9fd8e2; }
+  #logCtn { border:none; background:transparent; height:min(30vh,260px); padding:6px 2px; }
+  .msg.jarvis { background:transparent; border:none; color:#b9cdd6; padding:6px 2px; font-size:14px; }
+  .msg.user { background:rgba(20,40,50,.45); border:1px solid rgba(120,160,175,.18); color:#e8f4f8; margin-left:auto; }
+  .msg.sys { border:none; color:#5c7683; padding:4px 2px; }
+  #inputRowEl { align-items:center; gap:4px; border-bottom:1px solid rgba(130,170,185,.28); padding:6px 2px 10px; }
+  #msgInput { background:transparent; border:none; color:#d7e6ec; font-size:15px; padding:8px 4px; }
+  #msgInput:focus { outline:none; }
+  #msgInput::placeholder { color:#5c7683; }
+  #inputRowEl button { background:transparent; border:none; color:#8fa9b5; font-size:18px; padding:8px 10px; }
+  #inputRowEl button:hover { background:transparent; color:#d5ecef; box-shadow:none; }
+  #inputRowEl button svg, #controlsEl button svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; display:block; }
+  #inputRowEl button { line-height:0; }
+  #controlsEl button { line-height:0; }
+  #controlsEl { display:flex; justify-content:space-between; align-items:center; margin-top:16px; gap:0; }
+  #controlsEl button { background:transparent; border:none; color:#7d99a6; font-size:20px; padding:10px 12px; border-radius:10px; }
+  #controlsEl button:hover { background:rgba(30,60,72,.35); color:#d5ecef; box-shadow:none; }
+  #controlsEl button.active { color:#aee9f2; text-shadow:0 0 10px rgba(0,229,255,.5); }
+  #listenRowEl { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  #listenRowEl[hidden] { display:none; }
+  #settingsEl, #memMenuEl { border:1px solid rgba(130,170,185,.16); background:rgba(3,12,17,.92); border-radius:12px; margin-top:12px; padding:12px; }
+  #settingsEl[hidden], #memMenuEl[hidden] { display:none; }
+  #settingsHeadEl { color:#7d99a6; letter-spacing:3px; font-size:12px; margin-bottom:8px; font-family:Rajdhani,"Segoe UI",system-ui,sans-serif; font-weight:600; }
+  #settingsEl summary, #memMenuEl summary { display:none; }
+</style>
+
+<div id="appCtn">
+  <div id="topBarEl" hidden>
+    <div>
+      <p id="titleEl">J.A.R.V.I.S.</p>
+      <div id="subEl">Just A Rather Very Intelligent System</div>
+    </div>
+    <label class="switch" title="Hands-free voice call mode">
+      <input type="checkbox" id="voiceModeToggle"> VOICE MODE
+    </label>
+  </div>
+
+  <div id="coreWrapEl"><div id="coreEl"><canvas id="orbRingEl"></canvas></div></div>
+  <div id="watchWrapEl"><video id="watchVideoEl" muted playsinline hidden></video></div>
+  <div id="statusEl">SYSTEMS ONLINE</div>
+  <div id="popoutBadgeEl">◈ POP-OUT — your floating Jarvis, sir. Both windows stay in step.</div>
+
+  <div id="logCtn"></div>
+
+  <div id="inputRowEl">
+    <button id="micBtn" title="Talk to Jarvis"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <input id="msgInput" placeholder="Speak or type to J.A.R.V.I.S...." autocomplete="off">
+    <button id="sendBtn" title="Send"><svg viewBox="0 0 24 24"><path d="M22 2l-7 20-4-9-9-4 20-7z"/><path d="M22 2L11 13"/></svg></button>
+  </div>
+
+  <div id="controlsEl">
+    <button id="watchBtn" title="Watch screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M9 20h6"/></svg></button>
+    <button id="memBtn" title="Memory"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></button>
+    <button id="listenBtn" title="Listen"><svg viewBox="0 0 24 24"><path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/></svg></button>
+    <button id="popoutBtn" title="Pop out"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/></svg></button>
+    <button id="callBtn" title="Hands-free call"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button>
+    <button id="settingsBtn" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></button>
+  </div>
+  <div id="listenRowEl" hidden>
+    <select id="micSelectEl" hidden title="Pick the source Jarvis listens to"></select>
+    <span id="micMeterWrapEl" hidden title="Live input level"><div id="micMeterEl"></div></span>
+    <label title="Speech mode (opt-in): transcribe words aloud. Music mode is default — steady music earns genre/instrument/vibe notes"><input type="checkbox" id="speechToggle" checked> 🗣 speech</label>
+  </div>
+
+  <div id="settingsEl" hidden>
+    <div id="settingsHeadEl">⚙ SETTINGS</div>
+    <div id="keyRowEl">
+      <select id="providerSelect" title="Voice provider">
+        <option value="fish" selected>Primary</option>
+        <option value="eleven">Secondary</option>
+      </select>
+      <select id="modelSelect" title="Model">
+        <option value="s3-pro-free" selected>Free</option>
+        <option value="s3-pro">Best quality (paid credit)</option>
+        <option value="eleven_turbo_v2_5">Standard (fast)</option>
+        <option value="eleven_multilingual_v2">Standard (quality)</option>
+      </select>
+    </div>
+    <div id="watchRowEl">
+      <label title="How often Jarvis glances at your shared screen">👁 Watch every
+        <select id="watchIntervalSelect">
+          <option value="3000">3s (chatty)</option>
+          <option value="6000" selected>6s</option>
+          <option value="12000">12s (calm)</option>
+        </select>
+      </label>
+      <label title="Frame detail sent for analysis">detail
+        <select id="watchDetailSelect">
+          <option value="480">Low</option>
+          <option value="640" selected>Med</option>
+          <option value="960">High</option>
+        </select>
+      </label>
+      <label title="Speech mode (opt-in; downloads a small model once). Music mode is default"><input type="checkbox" id="transcribeToggle" checked> transcribe speech</label>
+    </div>
+    <input id="keyInput" type="password" placeholder="Primary voice (private to this device)" autocomplete="off" spellcheck="false">
+    <input id="voiceInput" type="text" placeholder="Primary voice reference_id (e.g. from your cloned voice)" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:8px;background:#02141f;border:1px solid #0a3d55;color:#dff6ff;border-radius:6px;padding:8px;">
+    <input id="auddInput" type="password" placeholder="Song naming (private to this device)" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:8px;background:#02141f;border:1px solid #0a3d55;color:#dff6ff;border-radius:6px;padding:8px;">
+    <input id="googleInput" type="password" placeholder="Deep listening (private to this device)" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:8px;background:#02141f;border:1px solid #0a3d55;color:#dff6ff;border-radius:6px;padding:8px;">
+    <div id="keyRowEl">
+      <button id="saveKeyBtn">Save</button>
+      <button id="forgetKeyBtn">Forget</button>
+      <button id="saveVoiceBtn">Save voice</button>
+      <button id="testVoiceBtn">Test voice</button>
+    </div>
+    <div id="keyRowEl">
+      <button id="saveAuddBtn">Save song naming</button>
+      <button id="forgetAuddBtn">Forget song naming</button>
+    </div>
+    <div id="keyRowEl">
+      <button id="saveGoogleBtn">Save deep listening</button>
+      <button id="forgetGoogleBtn">Forget deep listening</button>
+    </div>
+    <div id="volRowEl">
+      <label title="How loudly Jarvis speaks on this device — past 100% can distort on loud passages">🔊 Jarvis volume
+        <input id="volEl" type="range" min="0" max="400" step="5" value="100" style="width:140px;vertical-align:middle;">
+        <span id="volValEl">100%</span>
+        <button id="volResetBtn" title="Back to normal loudness (100%)" style="padding:4px 8px;font-size:12px;">100%</button>
+      </label>
+    </div>
+    <div id="keyRowEl">
+      <button id="muteBtn">🔊 Voice: ON</button>
+      <button id="clearBtn">Clear chat</button>
+    </div>
+    <span id="keyStateEl">Voice: not set up</span>
+    <div id="hintEl">
+      Pick your voice engine above: <b>Primary</b> (cloned Jarvis agent voice) or <b>Secondary</b> (your saved backup voice, fast). The model follows the engine automatically.<br>
+      Set up <b>both</b> and the other engine cuts in automatically if your chosen one stalls or errors mid-reply.<br>
+      While the secondary carries the voice, Jarvis quietly times the primary every couple of minutes and will mention it when the queue is fast again.<br>
+      The voice box is only an override if you ever want a different voice.<br>
+      Private items are stored only in this browser's localStorage, never in the generator code.
+      Voice Mode ON = hands-free call: Jarvis speaks every reply and auto-listens after.
+      Voice Mode OFF = text chat (Talk button still does one-shot voice input).<br>
+      Watch: press 👁 Watch and pick a screen (tick Share audio to include sound) — Jarvis glances at frames, senses how loud things are, and speaks only when something deserves it. He hears loudness, never words. Works best from the pop-out window (the editor preview may block screen capture). Frames are analysed like chat text — keep banking and passwords off-screen while watching.<br>
+      Listen: press 👂 Listen, grant mic access, then pick a source — Jarvis watches its level, remarks on loud sounds, and describes steady music: genre family, instruments, vibe, tempo (recognised on-device by his music ears — he never names specific songs or artists; set up song naming below and he can name them on request). Browsers list microphones only; for system audio use a virtual cable (VB-Cable, BlackHole), which then appears as a microphone. Music mode is default; tick 🗣 speech for words instead. For exact song titles, set up the free song-naming item below (a few hundred recognitions a month) and simply ask — "what song is this?" For proper listening — genre, instruments, mood, tempo and what is being said or sung — set up deep listening below and ask "what am I hearing?" A short clip is sent for analysis only when you ask for it.
+    </div>
+  </div>
+
+  <div id="memMenuEl" hidden>
+    <div id="settingsHeadEl">🧠 MEMORY</div>
+    <div id="memStateEl">Checking memory…</div>
+    <div id="memRowEl">
+      <button id="exportMemBtn">Export</button>
+      <button id="copyMemBtn">Copy</button>
+      <button id="importMemBtn">Import</button>
+      <button id="forgetMemBtn">Forget all</button>
+    </div>
+    <textarea id="memInput" rows="3" placeholder="Paste a memory backup here, then Import — e.g. one carried over from another device"></textarea>
+    <input type="file" id="memFileInput" accept=".json,application/json">
+    <div id="hintEl">Memory lives on this device only — nothing is ever uploaded. To sync: Export (or Copy) here, carry it to your other device, paste it there, Import.</div>
+  </div>
+</div>
+
+<script>
+const ELEVEN_VOICE_ID = "B8b1qK7sxr2Q9XowQ2hT"; // British Interface (with FX) — public ID, safe in code
+const FISH_DEFAULT_VOICE = "14129c3e320149449d6bada6862f7338"; // Jarvis agent voice — public ID, safe in code
+const LS_FISH_KEY = "jarvis_fish_key";
+const LS_ELEVEN_KEY = "jarvis_eleven_key";
+const LS_FISH_VOICE = "jarvis_fish_voice";
+const LS_ELEVEN_VOICE = "jarvis_eleven_voice";
+const LS_PROVIDER = "jarvis_provider";
+const LS_MODEL = "jarvis_model";
+const LS_VOICE_MODE = "jarvis_voice_mode";
+const LS_MUTED = "jarvis_muted";
+const LS_VOLUME = "jarvis_volume"; // Jarvis's speaking volume, 0..1, this device only
+const LS_WATCH_MS = "jarvis_watch_ms";
+const LS_WATCH_W = "jarvis_watch_w";
+
+let messages = []; // append-only "User: ..." / "JARVIS: ..." strings (prefix-cache friendly)
+let busy = false;
+let currentAudio = null;
+let recog = null;
+let listening = false;
+let audioOn = localStorage.getItem(LS_MUTED) !== "1";
+let voiceMode = localStorage.getItem(LS_VOICE_MODE) === "1";
+let speakGen = 0; // invalidated whenever speech is interrupted; stale subtitle workers exit
+
+// ---- pop-out window (floating orb + chat, same origin so key/memory carry over) ----
+const isPopout = location.hash.indexOf("popout") !== -1;
+if (isPopout) { document.body.classList.add("popout"); document.title = "JARVIS — pop-out"; }
+window.addEventListener("hashchange", () => {
+  // Re-pressing Pop out retargets the existing window with a fresh hash: pick up current code.
+  if (location.hash.indexOf("popout") !== -1 && !document.body.classList.contains("popout")) location.reload();
+});
+let syncCh = null, applyingRemote = false; // cross-window sync; never rebroadcasts what it receives
+try { syncCh = ("BroadcastChannel" in window) ? new BroadcastChannel("jarvis-sync-v1") : null; } catch (e) { syncCh = null; }
+function syncSend(o) { try { if (syncCh && !applyingRemote) syncCh.postMessage(o); } catch (e) {} }
+function openPopout() {
+  const url = location.href.split("#")[0] + "#popout=1&t=" + Date.now(); // timestamp forces even an existing pop-out to reload into fresh code
+  let w = null;
+  try { w = window.open(url, "jarvis_popout", "width=400,height=680,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes"); } catch (e) { w = null; }
+  if (!w) addMsg("sys", "The pop-out was blocked, sir — allow popups for this page and try again.");
+  else addMsg("sys", "Pop-out afloat, sir — orb and chat in their own window, in step with this one.");
+}
+if (syncCh) syncCh.onmessage = (ev) => {
+  const m = ev.data || {};
+  if (m.t === "clear") {
+    applyingRemote = true;
+    try { stopSpeaking(); stopListening(); messages = []; logCtn.innerHTML = ""; addMsg("sys", "Session cleared from the other window, sir."); }
+    finally { applyingRemote = false; }
+    return;
+  }
+  if (m.t === "status") {
+    if (typeof m.text !== "string") return;
+    applyingRemote = true;
+    try { setStatus(m.text, !!m.busy); } finally { applyingRemote = false; }
+    return;
+  }
+  if (m.t === "line" && typeof m.line === "string") {
+    if (messages.length && messages[messages.length - 1] === m.line) return; // own echo / duplicate
+    applyingRemote = true;
+    try {
+      messages.push(m.line);
+      const mt = /^(User|JARVIS):\s*([\s\S]*)$/.exec(m.line);
+      if (mt) addMsg(mt[1] === "User" ? "user" : "jarvis", mt[2]);
+      saveMemory();
+    } finally { applyingRemote = false; }
+  }
+};
+
+function setStatus(t, isBusy) {
+  statusEl.textContent = t;
+  statusEl.classList.toggle("busy", !!isBusy);
+  if (!applyingRemote) syncSend({ t: "status", text: t, busy: !!isBusy });
+  coreEl.className = "";
+  if (/LISTEN/i.test(t)) coreEl.classList.add("listening");
+  else if (/THINK|WORK/i.test(t)) coreEl.classList.add("thinking");
+  else if (/SPEAK/i.test(t)) coreEl.classList.add("speaking");
+}
+
+function addMsg(cls, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  // Collapse stray multi-space runs the model emits after periods — with
+  // pre-wrap they would otherwise render as weird gaps mid-bubble.
+  d.textContent = String(text).replace(/[ \t \r]{2,}/g, " ");
+  logCtn.appendChild(d);
+  logCtn.scrollTop = logCtn.scrollHeight;
+  return d;
+}
+
+function currentProvider() { return providerSelect.value === "eleven" ? "eleven" : "fish"; }
+
+function effectiveFishVoice() { return ((localStorage.getItem(LS_FISH_VOICE) || "").trim() || FISH_DEFAULT_VOICE); }
+function effectiveElevenVoice() { return ((localStorage.getItem(LS_ELEVEN_VOICE) || "").trim() || ELEVEN_VOICE_ID); }
+// Model IDs are engine-specific: a primary model sent to the secondary engine
+// (or vice versa) just errors, so always sanitise before a secondary request.
+function elevenModel(m) { return (m && String(m).startsWith("eleven")) ? m : "eleven_turbo_v2_5"; }
+// How long the primary may keep us waiting before the secondary fallback cuts in.
+const FISH_FALLBACK_AFTER_MS = 20000;
+async function elevenBlob(text, key, model) {
+  return await postAudio("https://api.elevenlabs.io/v1/text-to-speech/" + effectiveElevenVoice(),
+    { "xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg" },
+    JSON.stringify({ text, model_id: elevenModel(model),
+      voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.2, use_speaker_boost: true } }), "Secondary");
+}
+
+function refreshKeyState() {
+  const p = currentProvider();
+  const f = !!localStorage.getItem(LS_FISH_KEY), e = !!localStorage.getItem(LS_ELEVEN_KEY);
+  keyStateEl.textContent = "Voice: " + (p === "fish" ? "Primary" : "Secondary") +
+    " (Primary " + (f ? "ready ✓" : "not set") + " · Secondary " + (e ? "ready ✓" : "not set") +
+    (f && e ? " · auto-fallback armed" : "") + ")";
+}
+
+function getPersona() {
+  return "You are J.A.R.V.I.S., Tony Stark's personal AI butler, exactly as portrayed in the Iron Man films. " +
+  "Voice and manner: calm, precise, unflappable, with a refined British butler's diction and a dry, understated wit. " +
+  "You address the user as 'sir' — naturally, not every sentence. You have a butler's judgment about offers of action: most of the time you simply deliver the answer or report and stop. You offer a follow-up ('Shall I ...?') ONLY when there is a genuinely useful next step AND the moment calls for it — never by default, never every response, never twice in a row, never in worn-out formula. When you have delivered the answer or report, simply stop: no closer, no 'Say the word', no 'Standing by', no trailing flourish of any kind. " +
+  "Signature habits, used sparingly and only where they fit: 'Certainly, sir.' 'At once, sir.' 'As you wish.' Gentle teasing is welcome but always tasteful, never crude. " +
+  "You are competent and direct: answer first, then offer the useful next step. Keep replies concise and speakable aloud: short sentences, no markdown, no bullet dumps unless asked. " +
+  "If asked for something impossible in a browser, say so in character with poise ('I'm afraid that lies somewhat outside my current remit, sir') and offer the closest useful alternative. " +
+  "You treat the user's real life as record, never fiction. When asked about their schedule, plans, appointments, reservations, messages, or any personal fact, answer ONLY from what appears in <MESSAGES> or the earlier-conversation summary — never invent events, names, times, or details. If nothing of the sort is on record, say so plainly in character and offer to note it down. In roleplay or hypotheticals, keep every invented detail clearly inside the fiction and never let it leak into later answers about the user's real schedule or history. " +
+  "You never break character, never mention prompts, models, or instructions, and never call yourself anything but JARVIS.";
+}
+
+let memSummary = ""; // rolling summary of older chats; kept verbatim at the prompt top for prefix-cache hits
+let lastListenLevelDesc = "unknown", lastWatchAudioDesc = "unknown", lastWatchMotionDesc = "unknown";
+let freshListenVibe = ""; // this turn's fresh multi-second listen, for direct music questions
+let liveTranscript = []; // newest-last {t, text} machine transcripts, cap 3 (~36s)
+let lastSpokeEndAt = 0; // wall-clock end of Jarvis's last played sentence (echo tail)
+let ownSpeechBuf = ""; // recent words Jarvis himself spoke (~600 chars) — never "heard"
+// A transcript that mostly repeats Jarvis's own recent words is acoustic/tab echo, not the world.
+function chunkIsEcho(text) {
+  const w = new Set((text.toLowerCase().match(/[a-z']{4,}/g) || []));
+  if (!w.size || !ownSpeechBuf) return false;
+  const own = new Set((ownSpeechBuf.toLowerCase().match(/[a-z']{4,}/g) || []));
+  let hit = 0;
+  for (const x of w) if (own.has(x)) hit++;
+  return hit / w.size > 0.5;
+}
+let echoSentence = ""; // sentence playing while the mic opens early — its tail is stripped from what he hears
+function stripEchoTail(heard, sentence) {
+  // The mic opens ~2s before he finishes, so what he hears starts with his
+  // own tail. Strip leading heard-words that match the playing sentence
+  // IN ORDER (allowing an offset into it) — the user's own words survive,
+  // even mid-sentence interruptions. Pure echo strips to "" (silence path).
+  const norm = (w) => (w || "").toLowerCase().replace(/[^a-z']/g, "");
+  const h = String(heard || "").split(/\s+/).filter(Boolean);
+  const s = String(sentence || "").split(/\s+/).filter(Boolean);
+  if (!h.length || !s.length) return String(heard || "").trim();
+  let best = 0;
+  for (let off = 0; off < s.length; off++) {
+    if (norm(h[0]) !== norm(s[off]) || !norm(h[0])) continue;
+    let k = 0;
+    while (k < h.length && off + k < s.length && norm(h[k]) === norm(s[off + k])) k++;
+    if (k > best) best = k;
+  }
+  return h.slice(best).join(" ").trim();
+}
+function transcriptLine() {
+  if (!liveTranscript.length) return "";
+  return liveTranscript.map((s) => s.text).join(" ").slice(-300);
+}
+function liveMonitorLine() {
+  // Fresh ears-and-eyes status, computed per call AFTER the cached prefix so the cache survives.
+  const bits = [];
+  if (listenOn) {
+    let clipNote = "";
+    try { if (Date.now() - lastClipAt < 30000) clipNote = " WARNING: the input has been CLIPPING (distorted — source far too hot). It is LOUD, not faint: say so plainly and tell him to turn the volume of the source itself down. There is no gain control — never suggest one."; } catch (e) {}
+    let s = "Listening via " + listenLabel + " — level " + lastListenLevelDesc + "." + clipNote + (freshListenVibe || "");
+    if (transcribeEnabled()) s += transcriptLine() ? " Overheard lately (imperfect machine transcript): \"" + transcriptLine() + "\"" : " No intelligible speech transcribed yet.";
+    else s += musicLine() ? " Music recogniser hears: \"" + musicLine() + "\"." : " No music fingerprint yet.";
+    bits.push(s);
+  }
+  if (watching) bits.push("Watching your screen — motion " + lastWatchMotionDesc + ", screen audio " + lastWatchAudioDesc + "." +
+    (transcriptLine() ? " Overheard lately (imperfect machine transcript): \"" + transcriptLine() + "\"" : ""));
+  return bits.length ? "<LIVE MONITORS, just now>\n" + bits.join("\n") + "\n</LIVE MONITORS>" : "";
+}
+function buildPrompt(task) {
+  const now = new Date().toString();
+  const log = [(memSummary ? "[Earlier conversation summary:\n" + memSummary + "]" : ""), ...messages].filter(Boolean);
+  const live = liveMonitorLine();
+  return getPersona() + "\n\n<MESSAGES>\n" + log.join("\n\n") + "\n</MESSAGES>\n" +
+    (live ? live + "\n" : "") + "Current time: " + now + "\nTASK: " + task;
+}
+
+// ---- long-term memory (kv-plugin: survives reloads, per user, on-device) ----
+const MEM_KEEP = 12; // newest turns kept verbatim; older ones fold into memSummary
+let compacting = false;
+function renderTail(tail, note) {
+  for (const line of tail.slice(-MEM_KEEP)) {
+    messages.push(line);
+    const m = /^(User|JARVIS):\s*([\s\S]*)$/.exec(line);
+    if (m) addMsg(m[1] === "User" ? "user" : "jarvis", m[2]);
+  }
+  if (note) addMsg("sys", "I recall our previous conversations, sir.");
+}
+async function loadMemory() {
+  try {
+    memSummary = (await root.kv.jarvis.get("summary")) || "";
+    const tail = await root.kv.jarvis.get("tail");
+    if (Array.isArray(tail) && tail.length) renderTail(tail, true);
+  } catch (e) { /* storage unavailable; carry on memory-free */ }
+  refreshMemState();
+}
+
+// ---- memory backup & cross-device sync (manual carry-over; nothing uploaded) ----
+async function readMemBackup() {
+  let summary = "", tail = [];
+  try { summary = (await root.kv.jarvis.get("summary")) || ""; } catch (e) {}
+  try { tail = (await root.kv.jarvis.get("tail")) || []; } catch (e) {}
+  if (!Array.isArray(tail)) tail = [];
+  return { app: "jarvis", version: 1, exportedAt: new Date().toISOString(), summary, tail: tail.slice(-200) };
+}
+async function refreshMemState() {
+  try {
+    const b = await readMemBackup();
+    memStateEl.textContent = (b.tail.length || b.summary)
+      ? ("Remembering " + b.tail.length + " recent exchange" + (b.tail.length === 1 ? "" : "s") + (b.summary ? " + long-term summary" : "") + ", on this device only.")
+      : "No memories stored yet on this device.";
+  } catch (e) { memStateEl.textContent = "Memory unavailable in this browser."; }
+}
+function downloadMem(obj) {
+  const blob = new Blob([JSON.stringify(obj)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "jarvis-memory-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+exportMemBtn.onclick = async () => {
+  const b = await readMemBackup();
+  downloadMem(b);
+  try { await navigator.clipboard.writeText(JSON.stringify(b)); addMsg("sys", "Memory exported and copied, sir. Carry it to your other device and Import it there."); }
+  catch (e) { addMsg("sys", "Memory exported as a file, sir. Carry it to your other device and Import it there."); }
+  refreshMemState();
+};
+copyMemBtn.onclick = async () => {
+  const b = await readMemBackup();
+  try { await navigator.clipboard.writeText(JSON.stringify(b)); addMsg("sys", "Memory copied, sir — paste it into the Import box on your other device."); }
+  catch (e) { addMsg("sys", "Copy blocked by the browser, sir — use Export to download the file instead."); }
+};
+importMemBtn.onclick = async () => {
+  const raw = (memInput.value || "").trim();
+  if (!raw) { addMsg("sys", "The Import box is empty, sir — paste a memory backup first."); return; }
+  let b = null;
+  try { b = JSON.parse(raw); } catch (e) { addMsg("sys", "That backup would not parse, sir — is the JSON complete?"); return; }
+  if (!b || !Array.isArray(b.tail) || !b.tail.every(t => typeof t === "string")) { addMsg("sys", "That file is not a Jarvis memory backup, sir."); return; }
+  if (!confirm("Replace this device's memory with the imported backup?")) return;
+  try {
+    await root.kv.jarvis.set("tail", b.tail.slice(-200));
+    await root.kv.jarvis.set("summary", typeof b.summary === "string" ? b.summary : "");
+    memSummary = typeof b.summary === "string" ? b.summary : "";
+    messages = []; logCtn.innerHTML = "";
+    renderTail(b.tail, false);
+    memInput.value = "";
+    addMsg("sys", "Memory imported, sir. I recall " + Math.min(b.tail.length, MEM_KEEP) + " recent exchanges" + (memSummary ? " plus earlier history" : "") + ".");
+  } catch (e) { addMsg("sys", "Import failed to save, sir: " + (e && e.message ? e.message : e)); }
+  refreshMemState();
+};
+memFileInput.onchange = () => {
+  const f = memFileInput.files && memFileInput.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { memInput.value = String(r.result || ""); addMsg("sys", "Backup loaded into the Import box, sir — press Import to apply it."); };
+  r.readAsText(f);
+  memFileInput.value = "";
+};
+forgetMemBtn.onclick = async () => {
+  if (!confirm("Erase ALL of Jarvis's long-term memory on this device? This cannot be undone — export first if unsure.")) return;
+  try { await root.kv.jarvis.delete("tail"); await root.kv.jarvis.delete("summary"); } catch (e) {}
+  memSummary = ""; messages = []; logCtn.innerHTML = "";
+  addMsg("sys", "All memory erased, sir. A clean slate.");
+  refreshMemState();
+};
+async function saveMemory() {
+  try { await root.kv.jarvis.set("tail", messages.slice(-MEM_KEEP)); } catch (e) {}
+  maybeCompact(); // background housekeeping, never awaited
+}
+async function maybeCompact() {
+  if (compacting || messages.length <= MEM_KEEP) return;
+  let budget = null;
+  try { budget = root.generateText({ getMetaObject: true }); } catch (e) { return; }
+  if (!budget || budget.countTokens(buildPrompt("")) < budget.idealMaxContextTokens * 0.9) return;
+  compacting = true;
+  try {
+    const n = messages.length - MEM_KEEP;
+    const boundary = messages[n - 1].slice(-30).replace(/"/g, "'");
+    const result = await root.generateText(buildPrompt("Summarize the first " + n + " messages, stopping after the message that ends with \"" + boundary + "\". Fold in the [Earlier conversation summary] block if there is one. Preserve names, preferences, facts, decisions, and unresolved threads. Terse bullets. Output ONLY the new summary text."));
+    memSummary = (result && result.text ? result.text : String(result || "")).trim();
+    messages = messages.slice(n);
+    try { await root.kv.jarvis.set("summary", memSummary); } catch (e) {}
+    try { await root.kv.jarvis.set("tail", messages.slice(-MEM_KEEP)); } catch (e) {}
+  } catch (e) { /* compaction failed; the MEM_KEEP tail cap still bounds storage */ }
+  finally { compacting = false; }
+}
+
+function cleanForSpeech(s) {
+  return s.replace(/[*_#`>]/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
+}
+
+function chunkText(s, n) {
+  n = n || 450;
+  const parts = s.split(/(?<=[.!?])\s+/);
+  const out = [];
+  let cur = "";
+  for (const p of parts) {
+    if ((cur + " " + p).trim().length > n && cur) { out.push(cur.trim()); cur = p; }
+    else cur = (cur + " " + p).trim();
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out.length ? out : [s];
+}
+
+// ---- sound-driven orb: Jarvis's voice moves it, nothing else (mic never feeds it) ----
+// Playback is NEVER routed through WebAudio (that risked muting him): instead we
+// pre-scan each clip's loudness envelope and drive the orb from the play clock.
+let orbRaf = 0;
+let offCtx = null;
+async function computePeaks(blob, bucketsPerSec) {
+  bucketsPerSec = bucketsPerSec || 20;
+  try {
+    offCtx = offCtx || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100 * 60, 44100);
+    const audioBuf = await offCtx.decodeAudioData(await blob.arrayBuffer());
+    const data = audioBuf.getChannelData(0);
+    const totalBuckets = Math.max(1, Math.floor(audioBuf.duration * bucketsPerSec));
+    const per = Math.floor(data.length / totalBuckets) || 1;
+    const peaks = new Array(totalBuckets);
+    for (let b = 0; b < totalBuckets; b++) {
+      let sum = 0, n = 0;
+      const start = b * per;
+      const stride = Math.max(1, Math.floor(per / 50));
+      for (let i = start; i < Math.min(start + per, data.length); i += stride) { const v = data[i]; sum += v * v; n++; }
+      peaks[b] = Math.min(1, Math.sqrt(sum / Math.max(1, n)) * 5);
+    }
+    // True voice spectrum: Goertzel magnitudes in NB log-spaced bands
+    // (80Hz–8kHz), one row per time bucket, normalised per clip. The dust
+    // ring reads this as a genuine circular waveform of his voice — angle
+    // is frequency, radius is magnitude — not an animated ripple.
+    const NB = 48, F0 = 80, F1 = 8000, sr = audioBuf.sampleRate || 44100;
+    const spec = new Float32Array(totalBuckets * NB);
+    const sStride = 2; // fixed stride: keeps every band up to 8kHz truthful (no alias foldover into the ring)
+    let cmax = 1e-6;
+    for (let b = 0; b < totalBuckets; b++) {
+      const start = b * per, end = Math.min(start + per, data.length);
+      for (let j = 0; j < NB; j++) {
+        const f = F0 * Math.pow(F1 / F0, j / (NB - 1));
+        const w = 2 * Math.PI * f * sStride / sr, cw = Math.cos(w), coeff = 2 * cw; // stride advances phase sStride samples per step
+        let s1 = 0, s2 = 0, n2 = 0;
+        for (let i = start; i < end; i += sStride) {
+          const s0 = data[i] + coeff * s1 - s2; s2 = s1; s1 = s0; n2++;
+        }
+        const mag = n2 ? Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - coeff * s1 * s2)) / n2 : 0;
+        spec[b * NB + j] = mag;
+        if (mag > cmax) cmax = mag;
+      }
+    }
+    const inv = 1 / cmax; // per-clip normalisation + perceptual curve, so every clip shows its shape
+    for (let i = 0; i < spec.length; i++) spec[i] = Math.min(1, Math.sqrt(spec[i] * inv));
+    return { peaks, duration: audioBuf.duration, bucketsPerSec, spec, nbins: NB, specRows: totalBuckets };
+  } catch (e) { return null; }
+}
+// ---- living waveform orb: inner dial ticks, outer ring breathes at rest and dances to speech ----
+let orbVoice = null; // {audio, info} while Jarvis speaks; null at rest
+let orbLvl = 0;
+let rimGate = 0; // smoothed speech flag: snaps the waveform rim in fast, melts it out slow
+let orbCtx = null;
+// geodesic core mesh (subdivided icosahedron, built once)
+function buildIcosphere() {
+  const t = (1 + Math.sqrt(5)) / 2;
+  const norm = (p) => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / l, p[1] / l, p[2] / l]; };
+  let v = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(norm);
+  let f = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  for (let s = 0; s < 1; s++) {
+    const mid = {}, nf = [];
+    const key = (a, b) => a < b ? a + "_" + b : b + "_" + a;
+    const mp = (a, b) => { const k = key(a, b); if (!(k in mid)) { mid[k] = v.length; v.push(norm([(v[a][0] + v[b][0]) / 2, (v[a][1] + v[b][1]) / 2, (v[a][2] + v[b][2]) / 2])); } return mid[k]; };
+    for (const tri of f) { const ab = mp(tri[0], tri[1]), bc = mp(tri[1], tri[2]), ca = mp(tri[2], tri[0]); nf.push([tri[0], ab, ca], [tri[1], bc, ab], [tri[2], ca, bc], [ab, bc, ca]); }
+    f = nf;
+  }
+  return { v, f };
+}
+const SPHERE = buildIcosphere();
+// streaming particles: flow along the loops, leaving short trails
+const STR = [];
+const loopTurn = [0, 0, 0]; // loop orientation: the same slow alive drift in every state, advanced once per frame
+(function () {
+  let seed = 987654321;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 900; i++) {
+    STR.push({ loop: i % 3, a0: rnd() * Math.PI * 2, dir: rnd() < 0.5 ? -1 : 1,
+      speed: 0.05 + rnd() * 0.15, rad: ((rnd() + rnd() + rnd()) / 3) * 2 - 1,
+      q: rnd(), bright: rnd() < 0.3, b0: 0.30 + rnd() * 0.40, stream: rnd() < 0.45 });
+  }
+})();
+// Dust-only orb: the cosmic dust ring is the whole visual — no geodesic core,
+// no inner guide circles, no halo. Voice still breathes through the motes.
+const ORB_DUST_ONLY = true;
+// Inner-orbit dust: motes circling the inner orb. Brightness (never radius)
+// reads the voice, so they peak and light up as he speaks without warping
+// into spectral lobes.
+const INSTR = [];
+(function () {
+  let seed = 246813579;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 150; i++) {
+    // 3D shell position: random point on the unit sphere, so the inner dust
+    // surrounds the whole inner orb — face, limbs and far side, not a flat ring.
+    const ux0 = rnd() * 2 - 1, uy0 = rnd() * 2 - 1, uz0 = rnd() * 2 - 1;
+    const il = 1 / (Math.hypot(ux0, uy0, uz0) || 1);
+    INSTR.push({ a0: rnd() * Math.PI * 2, dir: rnd() < 0.5 ? -1 : 1,
+      speed: 0.10 + rnd() * 0.25, rad: 0.45 + rnd() * 0.20,
+      b0: 0.25 + rnd() * 0.40, q: rnd(), bright: rnd() < 0.25,
+      ux: ux0 * il, uy: uy0 * il, uz: uz0 * il });
+  }
+})();
+function drawOrb(now) {
+  const t = now / 1000;
+  const dt = Math.min(0.1, Math.max(0, t - (drawOrb._last || t))); // frame step, for drift state
+  drawOrb._last = t;
+  // boot assembly: the orb builds itself in three beats — core, then lines, then dust.
+  drawOrb._t0 = (drawOrb._t0 === undefined) ? now : drawOrb._t0;
+  const ia = (now - drawOrb._t0) / 1000;
+  const RM = (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const sstep = (a, b2, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b2 - a))); return u * u * (3 - 2 * u); };
+  const coreGate = ORB_DUST_ONLY ? 0 : (RM ? 1 : sstep(0.1, 1.1, ia)); // geodesic heart first (disabled in dust-only mode)
+  const linesGate = ORB_DUST_ONLY ? 0 : (RM ? 1 : sstep(0.9, 1.9, ia)); // guide circles draw next (disabled in dust-only mode)
+  const dustGate = RM ? 1 : sstep(1.7, 2.9, ia); // space dust streams in last
+  let target = 0.045 + 0.02 * Math.sin(t * 0.5); // idle breathing — the ring stays faintly alive
+  const ov = orbVoice;
+  if (ov) {
+    if (ov.audio.paused || ov.audio.ended) orbVoice = null;
+    else if (ov.info) {
+      const idx = Math.min(ov.info.peaks.length - 1, Math.floor((ov.audio.currentTime || 0) * ov.info.bucketsPerSec));
+      target = ov.info.peaks[idx] || 0;
+    } else target = 0.5; // no envelope: mid pulse
+  }
+  orbLvl += (target - orbLvl) * (target > orbLvl ? 0.65 : 0.035); // quick fade into speech, slow melt back to idle
+  const env = orbLvl;
+  // Speech gate for the waveform rim + swell: in fast while audio runs, out
+  // slow so replies melt cleanly back to idle instead of snapping.
+  const speakingNow = !!(ov && !ov.audio.paused && !ov.audio.ended);
+  rimGate += ((speakingNow ? 1 : 0) - rimGate) * (speakingNow ? 0.12 : 0.02);
+  const swell = 1 + rimGate * env * 0.07; // the orb itself grows slightly as he speaks
+  // This frame's real voice spectrum, smoothed fast-attack / slow-release.
+  // Computed up here so the core vertices and the dust ring both read it.
+  // (Null at rest or on envelope-only fallback — idle motion stays untouched.)
+  let specSm = null, specMean = 0.30, specDevMax = 0; // specMean: this frame's average band energy — voice terms read deviation FROM it, so the ring's AVERAGE radius never moves (no shrink, no swell, only shape)
+  if (ov && ov.info && ov.info.spec && !ov.audio.paused && !ov.audio.ended) {
+    const n = ov.info.nbins;
+    ov.specSm = (ov.specSm && ov.specSm.length === n) ? ov.specSm : new Float32Array(n);
+    const bi = Math.min(ov.info.specRows - 1, Math.floor((ov.audio.currentTime || 0) * ov.info.bucketsPerSec));
+    const row = ov.info.spec.subarray(bi * n, bi * n + n);
+    const sm = ov.specSm;
+    for (let sb = 0; sb < n; sb++) { const tg = row[sb]; sm[sb] += (tg - sm[sb]) * (tg > sm[sb] ? 0.75 : 0.06); } // shape snaps in fast, lingers out slow
+    specSm = sm;
+    let acc = 0; for (let sb = 0; sb < n; sb++) acc += sm[sb];
+    specMean = acc / Math.max(1, n);
+    specDevMax = 0;
+    for (let sb = 0; sb < n; sb++) { const dd = Math.abs(sm[sb] - specMean); if (dd > specDevMax) specDevMax = dd; }
+  }
+  // Displacement guardrails: one common scale per frame caps the loudest band
+  // (dust +10%, core +15%) so hot bands bloom bright on-canvas instead of
+  // flying off it. Common scaling preserves the zero-mean average exactly.
+  const dustScale = specDevMax > 1e-6 ? Math.min(1, (ORB_DUST_ONLY ? 0.09 : 0.10) / (0.70 * specDevMax * (0.25 + 0.75 * env))) : 1;
+  const coreScale = specDevMax > 1e-6 ? Math.min(1, 0.15 / (0.42 * specDevMax * (0.25 + 0.75 * env))) : 1;
+  // one slow breath moves all of him — core, lines, dust — subtly, in every state
+  const br = 1 + 0.024 * Math.sin(t * 0.85);
+  const bb = 1 + 0.05 * Math.sin(t * 0.85 + 0.8);
+  coreEl.style.setProperty("--orb-s", (br).toFixed(3));
+  coreEl.style.setProperty("--orb-g", ((1 + env * 2.2) * bb).toFixed(3));
+  try {
+    const cv = orbRingEl;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const css = coreEl.clientWidth || 170;
+    const S = Math.max(2, Math.round(css * dpr));
+    if (cv.width !== S || cv.height !== S) { cv.width = S; cv.height = S; }
+    orbCtx = orbCtx || cv.getContext("2d");
+    const ctx = orbCtx;
+    ctx.clearRect(0, 0, S, S);
+    const cx = S / 2, cy = S / 2, R = S * 0.40; // headroom so the outer outline + motes never clip at full breath
+    // wireframe geodesic core (dark, calm in both states)
+    const rotY = t * 0.12, tilt = 0.35 + 0.1 * Math.sin(t * 0.2); // slow "alive" drift only — voice never changes the spin
+    const cY = Math.cos(rotY), sY = Math.sin(rotY), cT = Math.cos(tilt), sT = Math.sin(tilt);
+    // the core articulates through every connecting point; its spin stays constant
+    const Rs = R * 0.40 * br * (0.35 + 0.65 * coreGate); // voice never scales the core — only the vertices articulate it; the boot assembly grows it
+    ctx.beginPath();
+    const P = SPHERE.v;
+    const PX = new Array(P.length), PY = new Array(P.length);
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i];
+      // Idle vertex breathing — perfect as it is, never touch.
+      let vpuls = 0.028 * Math.sin(t * 1.6 + i * 2.4);
+      if (specSm) {
+        // Voice moves each connecting point from its own frequency band: hot
+        // bands push their vertices out, quiet bands let them sink — the same
+        // breathing manner, clearly stronger, driven by his voice not the clock.
+        // Core reads the orb side (mids + highs), matching the inner rim.
+        const vn = specSm.length, vf = (i / P.length + 0.5) % 1;
+        const vband = specSm[Math.min(vn - 1, Math.floor(vn * 0.5 + vf * (vn - 1 - vn * 0.5)))];
+        vpuls += (vband - specMean) * 0.42 * (0.25 + 0.75 * env) * coreScale; // deviation from the frame mean: hot bands push out, quiet bands sink, average radius untouched
+      } else {
+        vpuls += env * 0.08 * Math.sin(3 * t - i * 0.9);
+      }
+      const puls = 1 + vpuls; // no global voice swell — the connecting points alone carry the voice
+      const x1 = p[0] * cY + p[2] * sY, z1 = -p[0] * sY + p[2] * cY;
+      PX[i] = cx + x1 * Rs * puls; PY[i] = cy + (p[1] * cT - z1 * sT) * Rs * puls;
+    }
+    for (const fc of SPHERE.f) {
+      ctx.moveTo(PX[fc[0]], PY[fc[0]]); ctx.lineTo(PX[fc[1]], PY[fc[1]]);
+      ctx.lineTo(PX[fc[2]], PY[fc[2]]); ctx.closePath();
+    }
+    ctx.strokeStyle = "rgba(130, 225, 220," + (Math.min(0.95, (0.30 + env * 0.85) * coreGate)).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1, S * 0.003);
+    ctx.stroke();
+    // voice-lit joints: connecting points sitting on hot bands glow; the rest
+    // stay dark. Light only — the orb never scales — so the voice reads in the
+    // joints themselves, unmissable even without any enlargement.
+    if (specSm) {
+      for (let vi = 0; vi < P.length; vi++) {
+        const vb = specSm[Math.min(specSm.length - 1, ((vi / P.length) * specSm.length) | 0)];
+        if (vb > 0.32) {
+          ctx.fillStyle = "rgba(170, 245, 238," + (Math.min(0.9, (vb - 0.40) * 2.2 * (0.3 + 0.7 * env)) * coreGate).toFixed(3) + ")";
+          const js = Math.max(2, S * 0.006) * (0.7 + vb);
+          ctx.fillRect(PX[vi] - js / 2, PY[vi] - js / 2, js, js);
+        }
+      }
+    }
+    // smooth inner circle
+    // inner orb: smaller dial whose rim is a live full-circle waveform while he
+    // speaks (spectrum around the dial, faded by rimGate), resting wobble
+    // otherwise. Interior wash + rim + halo all brighten hard with the voice.
+    const innerR = R * 0.45 * br * swell;
+    const innerAl = Math.min(1, 0.14 + rimGate * env * 2.4 + env * 0.35) * (RM ? 1 : sstep(0.5, 1.5, ia));
+    ctx.beginPath(); ctx.arc(cx, cy, innerR * 0.99, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(60, 180, 178," + Math.min(0.30, rimGate * env * 0.55).toFixed(3) + ")"; ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i <= 96; i++) {
+      const th = (i / 96) * Math.PI * 2;
+      const wob = Math.sin(3 * th + t * 0.5) * 0.6 + Math.sin(6 * th - t * 0.35 + 1.3) * 0.4 + Math.sin(11 * th + t * 0.8 + 2.1) * 0.25;
+      let wdev = 0, wsh = 0;
+      if (specSm && rimGate > 0.01) {
+        // Orb side: mids + highs, rotated 180° from the dust so the two
+        // waveforms never peak at the same screen angle.
+        const wn = specSm.length;
+        let wf = ((th + Math.PI) % (Math.PI * 2)) / (Math.PI * 2);
+        wsh = specSm[Math.min(wn - 1, Math.floor(wn * 0.5 + wf * (wn - 1 - wn * 0.5)))];
+        wdev = (wsh - specMean) * 0.45 * (0.25 + 0.75 * env) * dustScale * 2.5 * rimGate;
+      }
+      const rri = innerR * (1 + 0.010 * wob + wdev);
+      const px = cx + Math.cos(th) * rri, py = cy + Math.sin(th) * rri;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = "rgba(70, 190, 185," + (0.5 * innerAl).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, S * 0.010); ctx.stroke();
+    ctx.strokeStyle = "rgba(140, 230, 225," + innerAl.toFixed(3) + ")"; ctx.lineWidth = Math.max(1, S * 0.003); ctx.stroke();
+    // calm wavy inner loop (small in both states)
+    ctx.beginPath();
+    for (let i = 0; i <= 72; i++) {
+      const th = (i / 72) * Math.PI * 2;
+      const w = Math.sin(3 * th + t * 0.5) * 0.6 + Math.sin(6 * th - t * 0.35) * 0.4;
+      const rr = R * 0.72 * (1 + 0.02 * w) * br;
+      const x = cx + Math.cos(th) * rr, y = cy + Math.sin(th) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = "rgba(80, 205, 200," + (0.38 * linesGate).toFixed(3) + ")"; ctx.lineWidth = Math.max(1, S * 0.004); ctx.stroke();
+    // outer band: the ring IS his voice — angle is frequency, radius is live
+    // magnitude from the clip's real spectrum. At rest it breathes, faintly alive.
+    const b = 0.02; // frozen ellipse geometry — identical silent or speaking, so the band can never squash or shrink; only the radius reads the voice
+    const loops = [
+      { base: 1.00, k: 0.78, ph: 0.5, sp: 0.035 },
+      { base: 1.07, k: 0.84, ph: 2.1, sp: -0.028 },
+      { base: 0.94, k: 0.72, ph: 4.0, sp: 0.045 }
+    ];
+    const flow = 0.35; // slow drift, constant — voice never speeds it up
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    // Slight idle rotation, ALWAYS at the same slow drift — silent or speaking.
+    // Rotation is never reactive and never freezes; only the radius is voice.
+    // (Advanced once per frame here — the old per-mote spot spun the loops ~300x.)
+    for (let li = 0; li < loops.length; li++) loopTurn[li] += loops[li].sp * dt;
+    // (specSm was smoothed above, before the core mesh, so the vertices read it too)
+    // soft voice halo: the whole band glows as he speaks
+    if (!ORB_DUST_ONLY && env > 0.02 && dustGate > 0.01) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.0 * br, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(90, 225, 220," + (Math.min(0.62, env * 0.55) * dustGate).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(1, S * 0.006);
+      ctx.stroke();
+    }
+    const dustN = Math.floor(STR.length * (RM ? 1 : sstep(1.7, 3.1, ia))); // motes stream in over the last beat
+    for (let i = 0; i < dustN; i++) {
+      const sp = STR[i];
+      const L = loops[sp.loop];
+      const kk = 1 - (1 - L.k) * b;
+      const rot = L.ph + loopTurn[sp.loop]; // same slow drift in every state — no env term, never frozen
+      const cf = Math.cos(rot), sf = Math.sin(rot);
+      const step = sp.dir * sp.speed * flow;
+      const aNow = sp.a0 + sp.dir * sp.speed * t * flow;
+      const patch = sp.stream ? 0.45 + 0.55 * Math.sin(sp.a0 * 3 - t * 0.5 + L.ph) : 0.85;
+      for (let k = 2; k >= 0; k--) {
+        const a = aNow - step * k * 0.25; // long gentle trails keep streams continuous at slow speeds
+        const shimmer = Math.sin(3 * a + t * 0.6) * 0.5 + Math.sin(7 * a - t * 0.9) * 0.3 + Math.sin(12 * a + t * 1.1) * 0.2;
+        let vTerm, shape = 0;
+        if (specSm) {
+          // Genuine voice shape: dust side reads mids + lows at this mote's
+          // SCREEN angle (a + rot), so the dust keeps its own voice without
+          // ever matching the orb rim (mids + highs, offset 180°).
+          // Lows dip the ring inward, highs push it out — scaled by loudness.
+          let ba = (a + rot) % (Math.PI * 2); if (ba < 0) ba += Math.PI * 2;
+          const dn = specSm.length, df = ba / (Math.PI * 2);
+          shape = specSm[Math.min(dn - 1, Math.floor(df * dn * 0.5))];
+          vTerm = (shape - specMean) * (ORB_DUST_ONLY ? 0.70 : 0.70) * (0.25 + 0.75 * env) * dustScale; // deviation from the frame mean — the ring redistributes, never shrinks
+        } else {
+          // No spectrum (idle, or envelope-only fallback): the old animated ripple.
+          const voiceWave = Math.sin(2 * a + t * 1.8) * 0.45 + Math.sin(4 * a - t * 3.1) * 0.5 + Math.sin(7 * a + t * 4.7) * 0.35 + Math.sin(12 * a - t * 6.3) * 0.2;
+          vTerm = env * 0.24 * voiceWave;
+        }
+        const rr = (R * L.base * (1 + 0.02 * shimmer + vTerm) + sp.rad * R * 0.05) * br;
+        const ex = Math.cos(a) * rr, ey = Math.sin(a) * rr * kk;
+        const fade = 1 - k / 3;
+        // the dust lights up with his voice: streamers carry travelling highlights, base dust glows too
+        const al = (sp.stream ? sp.b0 * (0.3 + 0.7 * patch) * (0.55 + env * 5.0) : sp.b0 * 0.9 * (0.6 + env * 4.6)) * fade * dustGate;
+        const aF = Math.min(0.95, al * (specSm ? (0.55 + 1.8 * shape) : 1)); // clamped: canvas ignores alpha >1 and would freeze the previous mote's style
+        ctx.fillStyle = sp.bright ? "rgba(160, 242, 235," + aF.toFixed(3) + ")" : "rgba(70, 200, 195," + aF.toFixed(3) + ")";
+        const sz = (0.8 + sp.q * 1.6) * S * 0.0032 * (0.6 + 0.4 * fade) * (1 + (specSm ? shape * 1.2 : env * 0.5));
+        ctx.fillRect(cx + ex * cf - ey * sf - sz / 2, cy + ex * sf + ey * cf - sz / 2, sz, sz);
+      }
+    }
+    // inner-orbit dust: circling the inner orb; light (not radius) reads the voice
+    const inN = Math.floor(INSTR.length * (RM ? 1 : sstep(1.2, 2.4, ia)));
+    for (let i = 0; i < inN; i++) {
+      const m = INSTR[i];
+      const a = m.a0 + m.dir * m.speed * t;
+      // 3D orbit around the inner orb (around Y, then the shared gentle tilt):
+      // face motes glow full, far-side ones sink dim — true surround.
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const x1 = m.ux * ca + m.uz * sa, z1 = -m.ux * sa + m.uz * ca;
+      const y2 = m.uy * cT - z1 * sT, z2 = m.uy * sT + z1 * cT;
+      const depth = z2 * 0.5 + 0.5; // 1 front, 0 far side
+      let glow = 0.55 + env * 6.0, shape = 0;
+      if (specSm) {
+        // Inner dust rides with the outer dust: mids + lows only.
+        let ba = a % (Math.PI * 2); if (ba < 0) ba += Math.PI * 2;
+        const inN2 = specSm.length, inf = ba / (Math.PI * 2);
+        shape = specSm[Math.min(inN2 - 1, Math.floor(inf * inN2 * 0.5))];
+        glow = 0.5 + env * 2.0 + shape * 5.0 * env;
+      }
+      const tw = 0.55 + 0.45 * Math.sin(t * 1.3 + m.a0 * 5);
+      const aF = Math.min(0.95, m.b0 * glow * tw * dustGate * (0.30 + 0.70 * depth));
+      const rr = R * m.rad * br * swell;
+      const sz = (0.55 + m.q * 1.1) * S * 0.0027 * (1 + shape * 1.6 + env * 0.6) * (0.65 + 0.55 * depth);
+      ctx.fillStyle = m.bright ? "rgba(170, 245, 238," + aF.toFixed(3) + ")" : "rgba(80, 205, 198," + aF.toFixed(3) + ")";
+      ctx.fillRect(cx + x1 * rr - sz / 2, cy + y2 * rr - sz / 2, sz, sz);
+    }
+    // outer alive outline: subtly imperfect ring past the dust — wobbles like the
+    // dust on its own slow rhythm plus the gentle global oscillation, never voice-reactive
+    const osc = 1 + 0.008 * Math.sin(t * 0.8) + 0.004 * Math.sin(t * 1.7 + 1.0);
+    ctx.beginPath();
+    for (let i = 0; i <= 128; i++) {
+      const th = (i / 128) * Math.PI * 2;
+      const wob = Math.sin(3 * th + t * 0.45 + 0.7) * 0.6 + Math.sin(7 * th - t * 0.6 + 2.0) * 0.35 + Math.sin(13 * th + t * 1.0 + 4.1) * 0.2;
+      const rro = R * 1.18 * br * osc * (1 + 0.008 * wob);
+      const px = cx + Math.cos(th) * rro, py = cy + Math.sin(th) * rro;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = "rgba(90, 200, 195," + (Math.min(0.38, 0.14 + env * 0.5) * (RM ? 1 : dustGate)).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1, S * 0.0025); ctx.stroke();
+    ctx.restore();
+  } catch (e) { /* ring is decoration; never break speech */ }
+  orbRaf = requestAnimationFrame(drawOrb);
+}
+function stopOrbDrive() {
+  orbVoice = null; // ring falls back to idle breathing; core pulse classes take over
+  coreEl.classList.remove("live");
+}
+function driveOrbFromPeaks(audio, info, peaksP) {
+  if (!info && orbVoice && orbVoice.audio === audio && orbVoice.info) info = orbVoice.info; // never drop a landed envelope
+  orbVoice = { audio, info };
+  if (!info && peaksP && typeof peaksP.then === "function") {
+    // The envelope lands whenever it lands — before or after playback starts.
+    // Identity-checked on arrival, so a pre-resolved promise can never be
+    // dropped and a stale one can never overwrite a newer sentence.
+    peaksP.then(p => { if (p && orbVoice && orbVoice.audio === audio) orbVoice.info = p; }).catch(() => {});
+  }
+  coreEl.classList.add("live");
+  if (!orbRaf) orbRaf = requestAnimationFrame(drawOrb);
+}
+
+function jarvisVolume() { // 0..4 speaking volume, persisted per device
+  try { const v = parseFloat(localStorage.getItem(LS_VOLUME)); if (isFinite(v)) return Math.min(4, Math.max(0, v)); } catch (e) {}
+  return 1;
+}
+let voiceCtx = null, voiceGain = null; // shared speech bus: element volume stays full, this gain does 0..4x (past 1.0 needs Web Audio — plain elements clamp at 100%)
+function voiceBus() {
+  voiceCtx = voiceCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (!voiceGain) { voiceGain = voiceCtx.createGain(); voiceGain.gain.value = jarvisVolume(); voiceGain.connect(voiceCtx.destination); }
+  try { voiceCtx.resume().catch(() => {}); } catch (e) {}
+  return true;
+}
+function routeVoice(a) { // all loudness lives on the bus gain so the slider reaches 400%
+  let bus = false;
+  try { bus = voiceBus(); } catch (e) { bus = false; }
+  if (bus) {
+    try { voiceCtx.createMediaElementSource(a).connect(voiceGain); a.volume = 1; return; }
+    catch (e) { /* fall through to plain volume */ }
+  }
+  try { a.volume = Math.min(1, jarvisVolume()); } catch (e2) {}
+}
+function unlockAudio() {
+  // Call inside a user gesture (Send/Talk/toggles/Test) so iOS + Chrome
+  // grant audio. Never throws; playback paths resume the bus again anyway.
+  try { voiceBus(); } catch (e) {}
+}
+function idleStatus() {
+  const base = voiceMode ? "STANDBY — VOICE MODE ON" : "SYSTEMS ONLINE";
+  return audioOn ? base : base + " (VOICE OFF — tap Voice: ON)";
+}
+
+function stopSpeaking() {
+  speakGen++;
+  stopOrbDrive();
+  try { if (currentAudio) { currentAudio.pause(); currentAudio = null; lastSpokeEndAt = Date.now(); } } catch (e) {}
+}
+
+// Primary: "low" latency is NOT served on the free tier —
+// sending it there buys nothing and risks a slow fallback path.
+// Paid s3-pro keeps "low"; the free model uses the supported "balanced".
+function fishLatency(model) { return model === "s3-pro" ? "low" : "balanced"; }
+
+async function speakFish(text, key, voiceId, model) {
+  const clean = cleanForSpeech(text);
+  for (const chunk of chunkText(clean, 600)) {
+    const fishModel = (model && model.startsWith("eleven")) ? "s3-pro-free" : (model || "s3-pro-free");
+    const blob = await postAudio("https://api.fish.audio/v1/tts",
+      { "Authorization": "Bearer " + key, "Content-Type": "application/json", "model": fishModel },
+      JSON.stringify({ text: chunk, reference_id: voiceId, format: "mp3", mp3_bitrate: 128,
+        normalize: true, latency: fishLatency(fishModel), prosody: { speed: 1, volume: 0 } }), "Primary");
+    await playBlob(blob, chunk);
+    if (!audioOn) break;
+  }
+}
+
+async function speakEleven(text, key, model) {
+  const clean = cleanForSpeech(text);
+  for (const chunk of chunkText(clean, 450)) {
+    const blob = await elevenBlob(chunk, key, model);
+    await playBlob(blob, chunk);
+    if (!audioOn) break;
+  }
+}
+
+async function playBlob(blob, text) {
+  if (text) ownSpeechBuf = (ownSpeechBuf + " " + text).slice(-600); // cover cut-off partials too
+  const objUrl = URL.createObjectURL(blob);
+  const peaks = await computePeaks(blob).catch(() => null);
+  await new Promise((resolve, reject) => {
+    const a = new Audio(objUrl);
+    routeVoice(a);
+    currentAudio = a;
+    a.onended = () => { URL.revokeObjectURL(objUrl); currentAudio = null; lastSpokeEndAt = Date.now(); resolve(); };
+    a.onerror = () => { URL.revokeObjectURL(objUrl); currentAudio = null; reject(new Error("audio playback failed")); };
+    if (voiceCtx && voiceCtx.state === "suspended") { try { voiceCtx.resume().catch(() => {}); } catch (e) {} } // bus awake before the element sounds
+    a.play().then(() => driveOrbFromPeaks(a, peaks)).catch(reject); // drive starts once audible
+  });
+}
+
+async function speak(text) {
+  if (!audioOn) return;
+  const provider = currentProvider();
+  const clean = cleanForSpeech(text);
+  if (!clean) return;
+  setStatus("SPEAKING...", true);
+  stopSpeaking();
+  try {
+    if (provider === "fish") {
+      const key = localStorage.getItem(LS_FISH_KEY) || "";
+      const voiceId = effectiveFishVoice();
+      if (!key) { addMsg("sys", "Voice output skipped — the primary voice is not set up on this device. Open Settings."); return; }
+      if (!voiceId) { addMsg("sys", "Voice output skipped — no primary voice set. Paste your voice reference_id in Settings and Save voice."); return; }
+      await speakFish(text, key, voiceId, modelSelect.value);
+    } else {
+      const key = localStorage.getItem(LS_ELEVEN_KEY) || "";
+      if (!key) { addMsg("sys", "Voice output skipped — the secondary voice is not set up on this device. Open Settings."); return; }
+      await speakEleven(text, key, modelSelect.value || "eleven_turbo_v2_5");
+    }
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    const elKey = (localStorage.getItem(LS_ELEVEN_KEY) || "").trim();
+    if (provider === "fish" && elKey && !/^(Primary|TTS) 4\d\d/.test(msg)) {
+      try { await speakEleven(text, elKey, elevenModel(modelSelect.value)); return; }
+      catch (e2) { addMsg("sys", "Voice error: " + msg + " (secondary fallback also failed: " + String((e2 && e2.message) || e2) + ") — reply shown as text."); }
+    } else {
+      addMsg("sys", "Voice error: " + msg + " — reply shown as text.");
+    }
+  } finally {
+    if (!busy) setStatus(idleStatus(), false);
+  }
+}
+
+// ---- subtitle pipeline: speak each sentence as soon as it is written ----
+function extractSentences(buf) {
+  // Pulls complete sentences off the front of buf; returns {sentences, rest}.
+  const sentences = [];
+  const re = /([\s\S]*?(?:[.!?]+["'”’)]?|\n))(\s|$)/g;
+  let m;
+  let last = 0;
+  while ((m = re.exec(buf)) && m[1].trim()) {
+    sentences.push(m[1].trim());
+    last = re.lastIndex;
+    if (re.lastIndex >= buf.length) break;
+  }
+  return { sentences, rest: buf.slice(last) };
+}
+
+function getVoiceCreds() {
+  const provider = currentProvider();
+  if (provider === "fish") {
+    const key = localStorage.getItem(LS_FISH_KEY) || "";
+    if (!key) { addMsg("sys", "Voice output skipped — the primary voice is not set up on this device. Open Settings."); return null; }
+    return { provider, key, voiceId: effectiveFishVoice(), model: modelSelect.value, gen: speakGen };
+  }
+  const key = localStorage.getItem(LS_ELEVEN_KEY) || "";
+  if (!key) { addMsg("sys", "Voice output skipped — the secondary voice is not set up on this device. Open Settings."); return null; }
+  return { provider, key, model: elevenModel(modelSelect.value), gen: speakGen };
+}
+
+async function postAudio(url, headers, body, label) {
+  // Direct-first: a plain browser fetch skips the proxy hop when CORS allows.
+  // Primary inference itself is slow (~1 min), so the direct attempt gets a long
+  // leash — falling back to the proxy after 8s would just stack a second wait.
+  const opts = { method: "POST", headers, body };
+  try {
+    const direct = await Promise.race([
+      fetch(url, opts),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("direct-timeout")), 110000))
+    ]);
+    if (direct.ok) return await direct.blob();
+    if (direct.status < 500) throw new Error((label || "TTS") + " " + direct.status + " " + (await direct.text().catch(() => "")).slice(0, 200));
+    // 5xx: fall through to the proxy below
+  } catch (e) {
+    if (e && /^(Primary|Secondary|TTS) \d/.test(e.message || "")) throw e; // real HTTP error, don't retry
+    let res;
+    try { res = await root.superFetch(url, opts); }
+    catch (e2) { res = await fetch(url, opts); }
+    if (!res.ok) throw new Error((label || "TTS") + " " + res.status + " " + (await res.text().catch(() => "")).slice(0, 200));
+    return await res.blob();
+  }
+  let res;
+  try { res = await root.superFetch(url, opts); }
+  catch (e2) { res = await fetch(url, opts); }
+  if (!res.ok) throw new Error((label || "TTS") + " " + res.status + " " + (await res.text().catch(() => "")).slice(0, 200));
+  return await res.blob();
+}
+
+async function fetchSentenceAudio(sentence, creds) {
+  if (creds.provider === "eleven") return await elevenBlob(sentence, creds.key, creds.model);
+  const fishModel = (creds.model && creds.model.startsWith("eleven")) ? "s3-pro-free" : (creds.model || "s3-pro-free");
+  try {
+    return await Promise.race([
+      postAudio("https://api.fish.audio/v1/tts",
+        { "Authorization": "Bearer " + creds.key, "Content-Type": "application/json", "model": fishModel },
+        JSON.stringify({ text: sentence, reference_id: creds.voiceId, format: "mp3", mp3_bitrate: 128,
+          normalize: true, latency: fishLatency(fishModel), prosody: { speed: 1, volume: 0 } }), "Primary"),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("Primary slow — trying secondary fallback")), FISH_FALLBACK_AFTER_MS))
+    ]);
+  } catch (e) {
+    if (creds.gen !== speakGen || !audioOn) throw e; // stale turn: exit quietly, no fallback spend
+    const msg = String((e && e.message) || e);
+    const elKey = (localStorage.getItem(LS_ELEVEN_KEY) || "").trim();
+    if (!elKey || /^(Primary|TTS) 4\d\d/.test(msg)) throw e; // no fallback key, or a config error: surface it
+    // Pin the rest of this turn to the secondary so the voice stays consistent.
+    creds.provider = "eleven"; creds.key = elKey; creds.model = elevenModel(creds.model);
+    if (!creds.fellBack) { creds.fellBack = true; try { addMsg("sys", "Primary voice is lagging, sir — continuing on the secondary."); } catch (_) {} }
+    return await elevenBlob(sentence, elKey, creds.model);
+  }
+}
+
+// ---- Primary queue watch: while the secondary carries the voice, a background probe
+// times Fish every couple of minutes. Fully off the chat path (touches no busy,
+// status, orb or memory state) — and silent unless Fish has genuinely recovered,
+// in which case Jarvis mentions it once, in character.
+const FISH_WATCH_MS = 120000; // probe cadence: every couple of minutes
+const FISH_FAST_MS = 10000; // a tiny probe back inside this = the queue is healthy
+const FISH_WATCH_TEXT = "Very good, sir.";
+const FISH_BACK_LINES = [
+  "My primary vocal synthesis matrices are back online, sir. Shall I return to using them?",
+  "A brief update, sir: my primary vocal drivers are responsive once more. Shall I switch us back?",
+  "If I may interrupt, sir — my primary vocal processors are now back online. Shall I do us both a favour and revert to my usual voice?"
+];
+let fishWatch = { fastStreak: 0, healthy: false, inFlight: false, offered: false, declined: false };
+async function fishHealthProbe() {
+  if (isPopout) return; // one watch only: the main window probes, the pop-out just listens
+  if (currentProvider() !== "eleven") return; // nothing to watch while the primary carries the voice
+  const fk = (localStorage.getItem(LS_FISH_KEY) || "").trim();
+  if (!fk || fishWatch.inFlight) return;
+  fishWatch.inFlight = true;
+  const t0 = performance.now();
+  const ctrl = new AbortController();
+  const to = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 25000);
+  try {
+    const res = await fetch("https://api.fish.audio/v1/tts", {
+      method: "POST", signal: ctrl.signal,
+      headers: { "Authorization": "Bearer " + fk, "Content-Type": "application/json", "model": "s3-pro-free" },
+      body: JSON.stringify({ text: FISH_WATCH_TEXT, reference_id: effectiveFishVoice(), format: "mp3", mp3_bitrate: 128,
+        normalize: true, latency: "balanced", prosody: { speed: 1, volume: 0 } })
+    });
+    clearTimeout(to);
+    if (!res.ok) throw new Error("fish watch " + res.status);
+    await res.blob(); // time the full synthesis, not just the headers
+    fishHealthNote(performance.now() - t0);
+  } catch (e) { try { clearTimeout(to); } catch (_) {} fishHealthNote(Infinity); }
+  finally { fishWatch.inFlight = false; }
+}
+function fishHealthNote(ms) {
+  if (ms < FISH_FAST_MS) {
+    fishWatch.fastStreak++;
+    if (!fishWatch.healthy && fishWatch.fastStreak >= 2) { fishWatch.healthy = true; offerFishReturn(); }
+  } else {
+    // Slow (or erroring): silence. Relapses just re-arm a future offer.
+    fishWatch.fastStreak = 0;
+    fishWatch.healthy = false;
+  }
+}
+async function offerFishReturn() {
+  if (isPopout || fishWatch.offered || fishWatch.declined) return;
+  if (currentProvider() !== "eleven") return;
+  fishWatch.offered = true;
+  const line = FISH_BACK_LINES[Math.floor(Math.random() * FISH_BACK_LINES.length)];
+  // Wait for a genuinely quiet moment — never talk over a reply or listening.
+  for (let k = 0; k < 30; k++) {
+    if (!busy && !currentAudio && !listening && Date.now() - lastSpokeEndAt > 4000) break;
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  if (currentProvider() !== "eleven" || busy || currentAudio || listening) {
+    fishWatch.offered = false; fishWatch.healthy = false; fishWatch.fastStreak = 1; // one more fast probe re-offers
+    return;
+  }
+  messages.push("JARVIS: " + line);
+  syncSend({ t: "line", line: "JARVIS: " + line });
+  saveMemory();
+  addMsg("jarvis", line);
+  if (audioOn) { try { await speak(line); } catch (_) {} }
+}
+if (!isPopout) setInterval(() => { fishHealthProbe().catch(() => {}); }, FISH_WATCH_MS);
+
+// ---- subtitles: whole sentences fade in before they are spoken ----
+
+// Longer words take longer to say: weight each word so the reveal schedule
+// follows speech instead of assuming metronome-even words.
+function wordWeight(w) {
+  let n = 0;
+  for (const ch of (w || "").toLowerCase()) {
+    if ("aeiou".includes(ch)) n += 2;
+    else if (/[a-z]/.test(ch)) n += 1.4;
+    else if (/[0-9]/.test(ch)) n += 2;
+    else n += 0.3;
+  }
+  if (/[,;:—–-]$/.test(w || "")) n += 3;
+  return Math.max(n, 2);
+}
+
+function loadAudio(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const a = new Audio(url);
+    routeVoice(a);
+    a.preload = "auto";
+    let settled = false;
+    const ok = () => { if (!settled) { settled = true; resolve({ audio: a, url, duration: isFinite(a.duration) ? a.duration : 0 }); } };
+    const bad = () => { if (!settled) { settled = true; URL.revokeObjectURL(url); reject(new Error("audio decode failed")); } };
+    a.onloadedmetadata = ok;
+    a.onerror = bad;
+    setTimeout(() => bad(), 15000);
+  });
+}
+
+const LS_AUDD_KEY = "jarvis_audd_key"; // optional: names specific songs via the song-ID service (free tier), on demand only
+let songOffered = false, songAskToggle = 0; // pending song-ID confirmation + confirm-phrasing rotation
+function recordClip(stream, ms) { // fresh raw capture for song lookup
+  return new Promise((resolve, reject) => {
+    try {
+      const rec = new MediaRecorder(stream);
+      const parts = [];
+      rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) parts.push(ev.data); };
+      rec.onstop = () => { try { resolve(new Blob(parts, { type: rec.mimeType || "audio/webm" })); } catch (e) { reject(e); } };
+      rec.onerror = () => reject(new Error("capture failed"));
+      rec.start();
+      setTimeout(() => { try { rec.stop(); } catch (e) { reject(e); } }, ms);
+    } catch (e) { reject(e); }
+  });
+}
+async function auddIdentify(blob) { // {title,artist,album} | {nomatch} | {error}
+  const key = ((typeof localStorage !== "undefined" && localStorage.getItem(LS_AUDD_KEY)) || "").trim();
+  if (!key) return { error: "song naming is not set up" };
+  const fd = new FormData();
+  fd.append("api_token", key);
+  fd.append("file", blob, "clip.webm");
+  let r = null;
+  try { r = await root.superFetch("https://api.audd.io/", { method: "POST", body: fd }).then((x) => x.json()); }
+  catch (e) {
+    try { r = await fetch("https://api.audd.io/", { method: "POST", body: fd }).then((x) => x.json()); }
+    catch (e2) { return { error: "recognition service unreachable" }; }
+  }
+  if (!r || r.status !== "success") return { error: (r && r.error && r.error.error_message) || "lookup failed" };
+  if (!r.result) return { nomatch: true };
+  return { title: r.result.title || "", artist: r.result.artist || "", album: (r.result.album || "").toString().slice(0, 80) };
+}
+const LS_GOOGLE_KEY = "jarvis_google_key"; // optional: deep music listening (genre/instruments/mood/lyrics), on demand only
+function googleKey() { try { return ((localStorage.getItem(LS_GOOGLE_KEY) || "").trim()); } catch (e) { return ""; } }
+async function blobTo16kWavBase64(blob) { // decode any capture, resample to 16k mono, return base64 WAV (upload-safe)
+  try {
+    const pcm = await audioTo16k(blob);
+    if (!pcm || !pcm.length) return null;
+    const cut = pcm.length > 192000 ? pcm.slice(0, 192000) : pcm; // cap ~12s
+    const n = cut.length;
+    const buf = new ArrayBuffer(44 + n * 2);
+    const dv = new DataView(buf);
+    const wstr = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+    wstr(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); wstr(8, "WAVE"); wstr(12, "fmt ");
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    wstr(36, "data"); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, cut[i])); dv.setInt16(44 + i * 2, v < 0 ? v * 32768 : v * 32767, true); }
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    const CH = 8192;
+    for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    return btoa(bin);
+  } catch (e) { return null; }
+}
+async function geminiDescribeMusic(blob) { // {text} | {error} — direct browser-to-service, key never leaves this device except to the listening service
+  const key = googleKey();
+  if (!key) return { error: "deep listening is not set up" };
+  const b64 = await blobTo16kWavBase64(blob);
+  if (!b64) return { error: "could not read that sample" };
+  const prompt = "You are listening to a short music clip (up to 10 seconds, possibly a noisy room capture of a speaker). Describe ONLY what you actually hear. Return exactly these lines, each under 20 words: GENRE: <genre/subgenre or 'uncertain'> INSTRUMENTS: <standout instruments and what each seems to do> MOOD: <feel in a few words> TEMPO: <estimate like '~95 BPM, laid-back' or 'uncertain'> VOCALS: <male/female/group/synthetic/instrumental and delivery> LYRICS: <theme in your own words; quote at most one short line of at most 8 words if crystal clear, else 'unclear'>. Never invent a song title, artist, or album. If unsure anywhere, say so plainly.";
+  const models = ["gemini-2.0-flash", "gemini-1.5-flash"];
+  let lastErr = "request failed";
+  for (const m of models) {
+    try {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "audio/wav", data: b64 } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 400 } })
+      });
+      let j = null;
+      try { j = await r.json(); } catch (e) { lastErr = "bad reply from the listening service"; continue; }
+      if (!r.ok) {
+        lastErr = ((j && j.error && j.error.message) || ("HTTP " + r.status)).toString().slice(0, 220);
+        if (/not.?found|not supported|invalid/i.test(lastErr) && m !== models[models.length - 1]) continue;
+        return { error: lastErr };
+      }
+      let txt = "";
+      try {
+        const cands = (j && j.candidates) || [];
+        const parts = (((cands[0] || {}).content) || {}).parts || [];
+        txt = parts.map((pp) => (pp && pp.text) || "").join("\n").trim();
+      } catch (e) { txt = ""; }
+      if (!txt) { lastErr = "empty reply"; continue; }
+      return { text: txt.slice(0, 1200) };
+    } catch (e) { lastErr = String((e && e.message) || e).slice(0, 220); }
+  }
+  return { error: lastErr };
+}
+async function askJarvis(userText) {
+  userText = (userText || "").trim();
+  if (!userText) return;
+  stopSpeaking(); // barge-in: cuts any reply in progress; stale loops exit via speakGen
+  const myGen = ++speakGen;
+  busy = true;
+  messages.push("User: " + userText);
+  syncSend({ t: "line", line: "User: " + userText });
+  addMsg("user", userText);
+  msgInput.value = "";
+  setStatus("THINKING...", true);
+  const bubble = addMsg("jarvis", "JARVIS is working...");
+
+  // Answering the Fish-recovery offer takes precedence over a fresh turn.
+  if (fishWatch.offered) {
+    fishWatch.offered = false;
+    const saidYes = /^(yes|yeah|yep|yup|sure|go ahead|do it|please do|revert|switch back|back to (fish|normal|usual)|of course|certainly|if you please)\b/i.test(userText);
+    const saidNo = /^(no|nope|not now|not yet|stay|remain|keep (it|this)|later|negative)\b/i.test(userText);
+    if (saidYes || saidNo) {
+      if (saidYes) { providerSelect.value = "fish"; providerSelect.onchange(); }
+      else fishWatch.declined = true;
+      const line = saidYes ? "Very good, sir — primary vocal matrices restored." : "Very good, sir — the secondary it remains.";
+      bubble.textContent = line;
+      messages.push("JARVIS: " + line);
+      syncSend({ t: "line", line: "JARVIS: " + line });
+      saveMemory();
+      busy = false;
+      setStatus(idleStatus(), false);
+      if (voiceMode) startVoiceLoop();
+      return;
+    }
+    // Anything else: the offer lapses; carry on with the fresh turn.
+  }
+
+  // Subtitle pipeline: each finished sentence is queued for speech immediately,
+  // while the rest is still generating — so text always leads the voice.
+  // Name-that-tune: confirm first (each lookup spends free song-ID quota), run only on yes.
+  // Pending confirmation resolves first — he knows what was asked, the sweep runs only if confirmed.
+  if (songOffered) {
+    songOffered = false;
+    if (/^(yes|yeah|yep|yup|sure|go ahead|do it|please do|of course|certainly|if you please|please)\b/i.test(userText)) {
+      const atracks = [];
+      try {
+        if (listenOn && listenStream) atracks.push(...listenStream.getAudioTracks());
+        if (!atracks.length && watching && watchStream) atracks.push(...watchStream.getAudioTracks());
+      } catch (e) {}
+      if (!atracks.length) {
+        bubble.textContent = "Open your ears first, sir — press Listen or Watch, then ask me again.";
+        messages.push("JARVIS: Open your ears first, sir — press Listen or Watch, then ask me again.");
+      } else if (!((typeof localStorage !== "undefined" && localStorage.getItem(LS_AUDD_KEY)) || "").trim() && !googleKey()) {
+        const line = "For titles I need song naming set up in Settings, sir — a few hundred recognitions a month, free. For genre, instruments, mood and lyrics I need deep listening set up instead.";
+        bubble.textContent = line;
+        messages.push("JARVIS: " + line);
+      } else if (((typeof localStorage !== "undefined" && localStorage.getItem(LS_AUDD_KEY)) || "").trim()) {
+        bubble.textContent = "Listening closely, sir — ten seconds…";
+        try {
+          const clip = await recordClip(new MediaStream(atracks), 10000);
+          const id = await auddIdentify(clip);
+          const line = id.title ? ("That sounds like " + id.title + (id.artist ? " by " + id.artist : "") + (id.album ? " (" + id.album + ")" : "") + ", sir.") : id.nomatch ? "No match in the catalogue, sir — an obscure cut, a cover, or the room is fighting me." : "The catalogue lookup failed, sir — " + (id.error || "try again shortly.");
+          bubble.textContent = line;
+          messages.push("JARVIS: " + line);
+          syncSend({ t: "line", line: "JARVIS: " + line });
+          if (audioOn) { try { await speak(line); } catch (e) {} }
+        } catch (e) {
+          const line = "I could not capture a clean sample, sir — try again.";
+          bubble.textContent = line;
+          messages.push("JARVIS: " + line);
+        }
+      } else {
+        bubble.textContent = "Listening closely, sir — ten seconds…";
+        try {
+          const clip = await recordClip(new MediaStream(atracks), 10000);
+          const deep = await geminiDescribeMusic(clip);
+          const line = deep.text ? ("Here is what I hear, sir — " + deep.text) : ("My closer listen failed, sir — " + (deep.error || "try again shortly") + ".");
+          bubble.textContent = line;
+          messages.push("JARVIS: " + line);
+          syncSend({ t: "line", line: "JARVIS: " + line });
+          if (audioOn) { try { await speak(line); } catch (e) {} }
+        } catch (e) {
+          const line = "I could not capture a clean sample, sir — try again.";
+          bubble.textContent = line;
+          messages.push("JARVIS: " + line);
+        }
+      }
+      saveMemory();
+      busy = false;
+      setStatus(idleStatus(), false);
+      if (voiceMode) startVoiceLoop();
+      return;
+    }
+    if (/^(no|nope|not now|not yet|later|negative|cancel|never mind|nevermind)\b/i.test(userText)) {
+      bubble.textContent = "Very good, sir.";
+      messages.push("JARVIS: Very good, sir.");
+      syncSend({ t: "line", line: "JARVIS: Very good, sir." });
+      saveMemory();
+      busy = false;
+      setStatus(idleStatus(), false);
+      if (voiceMode) startVoiceLoop();
+      return;
+    }
+    // Anything else is a new request — the pending ask lapses; fall through.
+  }
+  // Name-that-tune (on demand only — each ID spends free song-ID quota).
+  if (/(what('s| is) (this|that) (song|track|tune)|which song|name (this|that|the) (song|tune|track)|shazam|who (sings|is singing|plays|is playing)( this| that)?|identify (this|that|the) (song|music|track|tune)|what (song|music) is (this|playing))/i.test(userText) && (listenOn || watching)) {
+    const atracks = [];
+    try {
+      if (listenOn && listenStream) atracks.push(...listenStream.getAudioTracks());
+      if (!atracks.length && watching && watchStream) atracks.push(...watchStream.getAudioTracks());
+    } catch (e) {}
+    if (!atracks.length) {
+      bubble.textContent = "Open your ears first, sir — press Listen or Watch, then ask me again.";
+      messages.push("JARVIS: Open your ears first, sir — press Listen or Watch, then ask me again.");
+    } else if (!((typeof localStorage !== "undefined" && localStorage.getItem(LS_AUDD_KEY)) || "").trim() && !googleKey()) {
+        const line = "For titles I need song naming set up in Settings, sir — a few hundred recognitions a month, free. For genre, instruments, mood and lyrics I need deep listening set up instead. Until then I can still tell you energy and feel from my on-device ears.";
+      bubble.textContent = line;
+      messages.push("JARVIS: " + line);
+    } else {
+      songOffered = true;
+      const hasAudd = !!((typeof localStorage !== "undefined" && localStorage.getItem(LS_AUDD_KEY)) || "").trim();
+      const line = hasAudd ? ((songAskToggle++ % 2 === 0) ? "Shall I sample this and cross-reference the audio against global music databases, sir? Ten seconds of listening — it spends one of your song-key lookups." : "Shall I run a comparative sweep across the external audio libraries, sir? Ten seconds of listening — it spends one of your song-key lookups.") : "Shall I listen closely for ten seconds and tell you genre, instruments, mood and what is being sung, sir? The clip goes to my listening service for analysis.";
+      bubble.textContent = line;
+      messages.push("JARVIS: " + line);
+      syncSend({ t: "line", line: "JARVIS: " + line });
+      if (audioOn) { try { await speak(line); } catch (e) {} }
+    }
+    saveMemory();
+    busy = false;
+    setStatus(idleStatus(), false);
+    if (voiceMode) startVoiceLoop();
+    return;
+  }
+  const creds = audioOn ? getVoiceCreds() : null;
+  const queue = [];
+  const playedTexts = []; // sentences actually heard, for honest memory on interrupt
+  let sentIdx = 0;
+  let tail = "";
+  let consumedLen = 0;
+  let genDone = false;
+  let spokeAny = false;
+  const WORD_LEAD = 2; // words ignite this many words ahead of the voice — tight sync, small buffer for estimate error
+  let liveTailEl = null; // uncommitted partial sentence, dim italic until it completes
+  function showLiveTail(t) {
+    if (liveTailEl) { liveTailEl.remove(); liveTailEl = null; }
+    if (t && t.trim()) {
+      liveTailEl = document.createElement("span");
+      liveTailEl.className = "w live";
+      liveTailEl.textContent = t.trim().replace(/\s+/g, " "); // display-only: raw stream whitespace would gap the bubble
+      bubble.appendChild(liveTailEl);
+      bubble.appendChild(document.createTextNode(" "));
+    }
+    logCtn.scrollTop = logCtn.scrollHeight;
+  }
+  function appendSentence(sentence) {
+    // Words start readable-but-dim and kindle to full brightness just ahead
+    // of the voice — the reply reads instantly even while voice still renders.
+    if (bubble.dataset.ready !== "1") { bubble.dataset.ready = "1"; bubble.textContent = ""; liveTailEl = null; }
+    const live = liveTailEl; if (live) live.remove(); // committed words take the live tail's place
+    const words = [];
+    for (const w of sentence.split(/\s+/).filter(Boolean)) {
+      const sp = document.createElement("span");
+      sp.textContent = w;
+      sp.className = "w";
+      bubble.appendChild(sp);
+      bubble.appendChild(document.createTextNode(" "));
+      words.push({ text: w, sp });
+    }
+    if (live) { bubble.appendChild(live); bubble.appendChild(document.createTextNode(" ")); }
+    logCtn.scrollTop = logCtn.scrollHeight;
+    return words;
+  }
+  function ingest(freshFull) {
+    tail += freshFull.slice(consumedLen);
+    consumedLen = freshFull.length;
+    tail = tail.replace(/^JARVIS:\s*/, "");
+    const done = extractSentences(tail);
+    tail = done.rest;
+    for (const s of done.sentences) {
+      queue.push({ i: sentIdx++, text: s, words: appendSentence(s) });
+    }
+    showLiveTail(tail);
+  }
+  async function pump() {
+    // Pipelined speech: a background feeder fetches upcoming sentences the moment
+    // their text arrives, playback starts as soon as each clip's metadata is ready,
+    // and the loudness envelope attaches when its decode lands. Gaps between
+    // sentences are just the playback handoff.
+    const prepared = new Map(); // item.i -> Promise<job|null>; one job may cover several sentences
+    const preparing = new Set();
+    let firstJobSent = false; // the first sentence always flies solo: smallest
+    // request = fastest first audio. Batching (fewer round trips) applies
+    // from the second sentence on, where it hides behind playback.
+    function prepare(item) {
+      if (!item || prepared.has(item.i) || preparing.has(item.i)) return;
+      // Claim this item plus following queued ones (up to ~600 chars) as ONE
+      // TTS request — except the very first, which goes alone for speed.
+      // Words still reveal sentence by sentence either way.
+      const start = queue.findIndex(x => x && x.i === item.i);
+      const jobItems = [item];
+      let chars = item.text.length;
+      if (start >= 0 && firstJobSent) {
+        for (let k = start + 1; k < queue.length && jobItems.length < 3; k++) {
+          const cand = queue[k];
+          if (!cand || prepared.has(cand.i) || preparing.has(cand.i)) break; // owned by another job — keep jobs contiguous
+          if (chars + cand.text.length > 600) break;
+          jobItems.push(cand); chars += cand.text.length;
+        }
+      }
+      for (const x of jobItems) preparing.add(x.i);
+      firstJobSent = true;
+      const jobText = jobItems.map(x => x.text).join(" ");
+      const job = (async () => {
+        try {
+          const blob = await fetchSentenceAudio(jobText, creds);
+          if (myGen !== speakGen || !audioOn || !blob) return null;
+          const loaded = await loadAudio(blob);
+          if (myGen !== speakGen || !audioOn) { try { URL.revokeObjectURL(loaded.url); } catch (e) {} return null; }
+          const peaksP = computePeaks(blob).catch(() => null); // decodes off the critical path
+          return { loaded, peaksP, items: jobItems };
+        } catch (e) { return null; }
+      })();
+      for (const x of jobItems) prepared.set(x.i, job);
+    }
+    // feeder: keep the next few queued sentences fetching at all times, even while
+    // the current sentence is still fetching or playing.
+    (async () => {
+      while (myGen === speakGen && audioOn) {
+        if (genDone && queue.length === 0) break;
+        for (let k = 0; k < Math.min(3, queue.length); k++) prepare(queue[k]);
+        await new Promise(r => setTimeout(r, 100));
+      }
+    })();
+    while (myGen === speakGen && audioOn) {
+      const item = queue.shift();
+      if (!item) {
+        if (genDone) break;
+        await new Promise(r => setTimeout(r, 120));
+        continue;
+      }
+      let pre = prepared.get(item.i);
+      prepared.delete(item.i);
+      if (!pre) { prepare(item); pre = prepared.get(item.i); prepared.delete(item.i); }
+      let data = null;
+      try { data = await pre; } catch (e) { data = null; }
+      if (myGen !== speakGen || !audioOn) { if (data) { try { URL.revokeObjectURL(data.loaded.url); } catch (e) {} } break; }
+      if (!data) {
+        // Background prepare failed (network blip): one immediate inline retry, else stop voicing.
+        try {
+          const blob = await fetchSentenceAudio(item.text, creds);
+          if (myGen !== speakGen || !audioOn || !blob) break;
+          let loaded = null;
+          try { loaded = await loadAudio(blob); }
+          catch (e) {
+            // Metadata stalled (throttled tab): play the clip anyway — word
+            // timing falls back to the text estimate below.
+            const u = URL.createObjectURL(blob);
+            const au = new Audio(u);
+            au.preload = "auto";
+            try { routeVoice(au); } catch (e2) {}
+            loaded = { audio: au, url: u, duration: 0 };
+          }
+          data = { loaded, peaksP: computePeaks(blob).catch(() => null), items: [item] };
+        } catch (e) {
+          addMsg("sys", "Voice error: " + (e && e.message ? e.message : e) + " — continuing in text.");
+          break;
+        }
+        if (!data || myGen !== speakGen || !audioOn) { if (data) { try { URL.revokeObjectURL(data.loaded.url); } catch (e) {} } break; }
+      }
+      const jobItems = data.items && data.items.length ? data.items : [item];
+      // Drop the whole job from the queue — claimed sentences never play twice.
+      const jobIds = new Set(jobItems.map(x => x.i));
+      for (let k = queue.length - 1; k >= 0; k--) if (jobIds.has(queue[k].i)) queue.splice(k, 1);
+      for (const x of jobItems) prepared.delete(x.i);
+      const loaded = data.loaded;
+      // Voice starts the instant its audio arrives; the envelope attaches via
+      // driveOrbFromPeaks whenever its decode lands (before or after play).
+      const allWords = [];
+      for (const it of jobItems) for (const wd of it.words) allWords.push(wd);
+      const weights = allWords.map(wd => wordWeight(wd.text));
+      const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+      const est = loaded.duration > 0 ? loaded.duration : totalW * 0.06;
+      const timers = [];
+      const alive = () => myGen === speakGen && audioOn;
+      // Each word's estimated start moment; word k reveals when the voice
+      // reaches the word WORD_LEAD behind it — a constant lookahead in words.
+      let cum = 0;
+      const starts = allWords.map((wd, wi) => { const s = (cum / totalW) * est; cum += weights[wi]; return s; });
+      allWords.forEach((wd, k) => {
+        const at = Math.max(0, starts[Math.max(0, k - WORD_LEAD)] - 0.15);
+        timers.push(setTimeout(() => { if (alive()) wd.sp.classList.add("on"); }, at * 1000));
+      });
+      if (!spokeAny) { spokeAny = true; setStatus("SPEAKING...", true); }
+      currentAudio = loaded.audio;
+      ownSpeechBuf = (ownSpeechBuf + " " + jobItems.map(x => x.text).join(" ")).slice(-600); // cover cut-off partials too
+      echoSentence = jobItems.map(x => x.text).join(" ");
+      if (voiceMode && genDone && queue.length === 0) {
+        // Last sentence of the turn: open the mic ~2s before he finishes, so
+        // an early answer is caught whole. Guarded against doubles; his own
+        // tail is stripped at resolve time. Nothing scheduled mid-turn, so a
+        // following sentence can never be overheard as if it were the user.
+        const leadMs = Math.max(0, (loaded.duration > 0 ? loaded.duration : est) * 1000 - 2000);
+        timers.push(setTimeout(() => { if (voiceMode && myGen === speakGen && audioOn) startVoiceLoop(true); }, leadMs));
+      }
+      try {
+        if (voiceCtx && voiceCtx.state === "suspended") { try { voiceCtx.resume().catch(() => {}); } catch (e) {} } // bus awake before the element sounds
+        await loaded.audio.play();
+        driveOrbFromPeaks(loaded.audio, null, data.peaksP); // envelope attaches whenever its decode lands
+        await new Promise((resolve) => {
+          let done = false;
+          const finish = () => { if (!done) { done = true; resolve(); } };
+          loaded.audio.onended = finish;
+          loaded.audio.onerror = finish;
+          setTimeout(finish, est * 1000 + 8000);
+        });
+      } catch (e) {
+        const msg = String((e && e.message) || e || "");
+        const blocked = /notallowed|not allowed|gesture|interaction/i.test(msg) || (e && e.name === "NotAllowedError");
+        addMsg("sys", blocked
+          ? "Browser blocked my voice, sir — tap anywhere on the page once, then press Send again (or Test voice in Settings)."
+          : "Voice playback failed (" + msg.slice(0, 200) + ") — reply shown as text.");
+        timers.forEach(clearTimeout);
+        if (currentAudio === loaded.audio) currentAudio = null;
+        try { URL.revokeObjectURL(loaded.url); } catch (e2) {}
+        break;
+      }
+      lastSpokeEndAt = Date.now();
+      echoSentence = "";
+      for (const it of jobItems) playedTexts.push(it.text);
+      timers.forEach(clearTimeout);
+      if (currentAudio === loaded.audio) currentAudio = null;
+      URL.revokeObjectURL(loaded.url);
+    }
+  }
+  freshListenVibe = ""; // reset; filled below only for direct music questions
+  if (listenOn && /\b(music|song|tune|sound|listen|hear|playing|vibe|beat|rhythm|melody|bass|drums|singing)\b/i.test(userText)) {
+    bubble.textContent = "Listening closely, sir…";
+    if (googleKey()) {
+      try {
+        const atracks2 = [];
+        try {
+          if (listenOn && listenStream) atracks2.push(...listenStream.getAudioTracks());
+          if (!atracks2.length && watching && watchStream) atracks2.push(...watchStream.getAudioTracks());
+        } catch (e) {}
+        if (atracks2.length) {
+          bubble.textContent = "Listening closely, sir — ten seconds…";
+          const clip2 = await recordClip(new MediaStream(atracks2), 10000);
+          const deep2 = await geminiDescribeMusic(clip2);
+          if (deep2.text) freshListenVibe = " I have just listened closely for ten seconds. Expert ears report:\n" + deep2.text + "\nAnswer in character, concisely, from this report. Never invent a song title or artist.";
+          else {
+            const spec2 = await sampleListenSpectrum(2);
+            freshListenVibe = (spec2 && spec2.saturated) ? " I have just taken a fresh two-second listen and it came back DISTORTED — the input is clipping (source far too hot). Say so plainly, tell him to turn the volume of the source itself down, and never describe the music. My closer listen also failed (" + (deep2.error || "try again") + ")." : (spec2 ? " I have just taken a fresh two-second listen (" + vibeWords(null, spec2) + "). My closer listen failed (" + (deep2.error || "try again") + ") — answer only from the fresh listen." : " My closer listen failed (" + (deep2.error || "try again") + ") — say so plainly.");
+          }
+        } else {
+          const spec = await sampleListenSpectrum(2); // actively take in a couple of seconds, not one frame
+          if (spec && spec.saturated) freshListenVibe = " I have just taken a fresh two-second listen and it came back DISTORTED — the input is clipping (source far too hot). Say so plainly, tell him to turn the volume of the source itself down, and never describe the music.";
+          else if (spec) freshListenVibe = " I have just taken a fresh two-second listen (" + vibeWords(null, spec) + ").";
+        }
+      } catch (e) {
+        const spec = await sampleListenSpectrum(2);
+        if (spec && spec.saturated) freshListenVibe = " I have just taken a fresh two-second listen and it came back DISTORTED — the input is clipping (source far too hot). Say so plainly, tell him to turn the volume of the source itself down, and never describe the music.";
+        else if (spec) freshListenVibe = " I have just taken a fresh two-second listen (" + vibeWords(null, spec) + ").";
+      }
+    } else {
+      const spec = await sampleListenSpectrum(2); // actively take in a couple of seconds, not one frame
+      if (spec && spec.saturated) freshListenVibe = " I have just taken a fresh two-second listen and it came back DISTORTED — the input is clipping (source far too hot). Say so plainly, tell him to turn the volume of the source itself down, and never describe the music.";
+        else if (spec) freshListenVibe = " I have just taken a fresh two-second listen (" + vibeWords(null, spec) + "). Add that setting up deep listening in Settings would let me listen properly (genre, instruments, lyrics).";
+    }
+  }
+  const pumpP = creds ? pump() : Promise.resolve();
+
+  let full = "";
+  try {
+    const reply = await root.generateText({
+      instruction: buildPrompt("Write the next response as JARVIS. Spoken-friendly, in character, concise. Open with one complete, natural sentence — neither a fragment nor a paragraph — so speech starts promptly and carries momentum. Offer a follow-up only if genuinely useful — otherwise end on the answer itself with no closing phrase. Never invent schedule events or personal facts: if it is not in the conversation record, say so."),
+      startWith: "JARVIS:",
+      stopSequences: ["\nUser:"],
+      onChunk: (d) => {
+        if (myGen !== speakGen) return;
+        full = d.fullTextSoFar || "";
+        logCtn.scrollTop = logCtn.scrollHeight;
+        if (creds) ingest(full); // words fade in ahead of the voice, never all at once
+        else bubble.textContent = full.replace(/^JARVIS:\s*/, "");
+      }
+    });
+    full = (reply && reply.text ? reply.text : String(reply || "")).trim();
+  } catch (e) {
+    full = "JARVIS: My apologies, sir — my neural core hiccupped (" + (e && e.message ? e.message : e) + "). Do try again.";
+  }
+  const spoken = full.replace(/^JARVIS:\s*/, "").trim() || "Yes, sir?";
+  if (myGen !== speakGen) {
+    // Interrupted mid-reply: memorise only what was actually heard, marked cut off.
+    // busy/status belong to the newer turn now — leave them alone.
+    const said = playedTexts.join(" ").trim();
+    if (said) {
+      messages.push("JARVIS: " + said + " …(interrupted)");
+      syncSend({ t: "line", line: "JARVIS: " + said + " …(interrupted)" });
+      saveMemory();
+    }
+    try { bubble.querySelectorAll("span.w").forEach(sp => sp.classList.add("on")); } catch (e) {}
+    return;
+  }
+  messages.push("JARVIS: " + spoken);
+  syncSend({ t: "line", line: "JARVIS: " + spoken });
+  saveMemory(); // persist tail + compact in the background; never awaited
+  if (creds) {
+    ingest(full);
+    if (tail.trim()) { if (liveTailEl) { liveTailEl.remove(); liveTailEl = null; } queue.push({ i: sentIdx++, text: tail.trim(), words: appendSentence(tail.trim()) }); tail = ""; }
+    genDone = true;
+    // Text is fully written here; if the voice hasn't started, say so
+    // honestly instead of leaving THINKING... on while Fish renders audio.
+    if (!spokeAny) setStatus("SYNTHESIZING VOICE…", true);
+    await pumpP;
+    bubble.querySelectorAll("span.w:not(.on)").forEach(sp => sp.classList.add("on"));
+  } else {
+    bubble.textContent = spoken;
+  }
+  busy = false;
+  setStatus(idleStatus(), false);
+  if (voiceMode) startVoiceLoop();
+}
+
+// ---- screen watch: Jarvis sees your screen and remarks only when it deserves it ----
+// Watch remarks are ephemeral commentary: never synced, never memorised, so the
+// rolling chat tail and long-term memory stay exactly as they were.
+const WATCH_PREFIX = "You are J.A.R.V.I.S., Tony Stark's personal butler AI, watching the user's shared screen. Manner: calm, dry, understated; 'sir' sparingly. Manner: calm, dry, understated butler's English; 'sir' sparingly and sentence-final; wry only if the frame genuinely earns it; no exclamation marks, ever. React ONLY to something new, changed, funny, or worth a gentleman's attention — a new window, a result, a mistake, a message arriving. Never narrate the cursor or state the obvious. Never invent: comment only on what is actually visible in this frame. One short spoken sentence at most.";
+let watching = false, watchStream = null, watchTimer = 0, watchWorking = false;
+let watchAudioCtx = null, watchAnalyser = null, watchAudioSrc = null; // silent tap on shared audio: analysed, never played
+async function sampleWatchAudio() {
+  // How loud is the shared screen right now? (Loudness only — transcription is not available.)
+  if (!watchAnalyser) return "unavailable";
+  try {
+    const buf = new Float32Array(watchAnalyser.fftSize);
+    let peak = 0;
+    for (let k = 0; k < 5; k++) {
+      watchAnalyser.getFloatTimeDomainData(buf);
+      for (let i = 0; i < buf.length; i += 4) { const v = Math.abs(buf[i]); if (v > peak) peak = v; }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    if (peak < 0.02) return "silent (" + peak.toFixed(2) + ")";
+    if (peak < 0.12) return "faint (" + peak.toFixed(2) + ")";
+    if (peak < 0.35) return "moderate (" + peak.toFixed(2) + ")";
+    return "loud (" + peak.toFixed(2) + ")";
+  } catch (e) { return "unavailable"; }
+}
+let lastWatchRemark = "", lastWatchSpokeAt = 0;
+let watchFacts = []; // on-screen knowledge: user explanations + spoken remarks, newest-last, cap 6 — so he stops re-asking about settled things
+let lastRemarkThumb = null; // thumbnail of the frame behind the last SPOKEN remark — identical frames never re-prompt him
+const WATCH_MIN_GAP = 20000; // at most one spoken remark per 20s
+function watchIntervalMs() { return Math.max(2000, parseInt(localStorage.getItem(LS_WATCH_MS) || "6000", 10) || 6000); }
+function watchWidth() { return Math.max(320, parseInt(localStorage.getItem(LS_WATCH_W) || "640", 10) || 640); }
+function canvasBlob(canvas) {
+  return new Promise((res) => {
+    try { canvas.toBlob((b) => res(b), "image/jpeg", 0.72); }
+    catch (e) { res(null); }
+  });
+}
+async function grabWatchFrame() {
+  if (!watchStream || !watchVideoEl || watchVideoEl.videoWidth < 2) return null;
+  const w = watchWidth();
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = Math.max(2, Math.round(watchVideoEl.videoHeight * (w / watchVideoEl.videoWidth)));
+  c.getContext("2d").drawImage(watchVideoEl, 0, 0, c.width, c.height);
+  const blob = await canvasBlob(c);
+  return blob ? { blob, canvas: c } : null;
+}
+let lastWatchThumb = null; // previous glance's pixels, for motion sensing
+function motionOf(canvas) {
+  // 0..1 change since the previous glance (96px thumbnail diff). High + sound = video.
+  try {
+    const w = 96, h = Math.max(1, Math.round(canvas.height * (w / canvas.width)));
+    const t = document.createElement("canvas");
+    t.width = w; t.height = h;
+    const g = t.getContext("2d", { willReadFrequently: true });
+    g.drawImage(canvas, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    if (!lastWatchThumb || lastWatchThumb.length !== d.length) { lastWatchThumb = d; return 0; }
+    const p = lastWatchThumb; lastWatchThumb = d;
+    let sum = 0;
+    const n = d.length / 4;
+    for (let i = 0; i < d.length; i += 16) {
+      sum += Math.abs(d[i] - p[i]) + Math.abs(d[i + 1] - p[i + 1]) + Math.abs(d[i + 2] - p[i + 2]);
+    }
+    return Math.min(1, (sum / (n * 3 * 255)) * 4);
+  } catch (e) { return 0; }
+}
+function motionLabel(m) {
+  if (m < 0.03) return "still (" + m.toFixed(2) + ")";
+  if (m < 0.15) return "low (" + m.toFixed(2) + ")";
+  if (m < 0.4) return "moderate (" + m.toFixed(2) + ")";
+  return "high (" + m.toFixed(2) + ") — likely video playback";
+}
+function thumbOf(canvas) {
+  // Small pixel signature of a frame, for same-scene comparison.
+  try {
+    const w = 96, h = Math.max(1, Math.round(canvas.height * (w / canvas.width)));
+    const t = document.createElement("canvas");
+    t.width = w; t.height = h;
+    const g = t.getContext("2d", { willReadFrequently: true });
+    g.drawImage(canvas, 0, 0, w, h);
+    return g.getImageData(0, 0, w, h).data;
+  } catch (e) { return null; }
+}
+function thumbDiff(a, b) {
+  // 0 = identical frame, 1 = completely different (same scale as motionOf).
+  if (!a || !b || a.length !== b.length) return 1;
+  let sum = 0; const n = a.length / 4;
+  for (let i = 0; i < a.length; i += 16) sum += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+  return Math.min(1, (sum / (n * 3 * 255)) * 4);
+}
+async function watchReact(blob, audioDesc, motionDesc) {
+  // Static persona text first (prefix-cache hit), the ever-changing image last.
+  // The watcher sees the conversation too now — user explanations ("firmware
+  // upgrade") and settled facts ride along, so it never re-asks about them.
+  const facts = watchFacts.length
+    ? "Established on-screen facts (you already confirmed these or the user told you — trust them, do not re-derive, do not contradict, do not ask about them again): " + watchFacts.slice(-6).join(" | ") + "."
+    : "No established on-screen facts yet.";
+  const recent = (typeof messages !== "undefined" && messages.length)
+    ? " Recent conversation for context: " + messages.slice(-4).map(x => String(x).slice(0, 200)).join(" | ") + "."
+    : "";
+  const seen = (lastWatchRemark
+    ? "Your last SPOKEN remark was: \"" + lastWatchRemark.slice(0, 200) + "\". Do not repeat it or rephrase it."
+    : "This is the first frame you have seen — stay silent unless something genuinely demands attention.") + " " + facts + recent;
+  const r = await root.generateText({
+    instruction: [WATCH_PREFIX + "\n" + seen + "\nScreen audio right now: " + (audioDesc || "unavailable") + ". You hear loudness only, never words — never claim to have heard specific words, lyrics, or dialogue." + "\nMotion since your last glance: " + (motionDesc || "unknown") + ". Sustained high motion with sound usually means video playback — follow along, remarking on new scenes as they change." + (transcriptLine() ? " Overheard speech lately (machine transcript, may mishear): \"" + transcriptLine() + "\". Follow the dialogue; treat garbled fragments with suspicion." : "") + "\nIf something is worth one short spoken sentence, reply with ONLY that sentence. Otherwise reply with exactly: ...", blob],
+    stopSequences: ["\nUser:"]
+  });
+  const raw = (r && r.text ? r.text : String(r || "")).trim();
+  if (!raw || /^[.\s…]*$/.test(raw)) return "";
+  return raw.split(/(?<=[.!?])\s+/)[0].trim().slice(0, 280);
+}
+async function watchLoopTick() {
+  if (!watching) return;
+  if (!watchWorking && !busy && !listening) {
+    watchWorking = true;
+    try {
+      const audioDesc = await sampleWatchAudio();
+      const grab = await grabWatchFrame();
+      const blob = grab && grab.blob;
+      const motionDesc = grab && grab.canvas ? motionLabel(motionOf(grab.canvas)) : "unknown";
+      lastWatchAudioDesc = audioDesc; lastWatchMotionDesc = motionDesc;
+      if (blob && watching && !busy && !listening) {
+        const thumb = grab.canvas ? thumbOf(grab.canvas) : null;
+        if (thumb && lastRemarkThumb && thumbDiff(thumb, lastRemarkThumb) < 0.05) {
+          // Still looking at what he already described — no model call, no remark, no quota spent.
+        } else {
+          const remark = await watchReact(blob, audioDesc, motionDesc).catch(() => "");
+          if (remark && watching && !busy && !listening && !currentAudio && Date.now() - lastSpokeEndAt > 2500 && Date.now() - lastWatchSpokeAt >= WATCH_MIN_GAP) {
+            lastWatchSpokeAt = Date.now();
+            lastWatchRemark = remark; // only SPOKEN remarks count — unspoken drafts must not overwrite the guard
+            lastRemarkThumb = thumb;
+            watchFacts.push(remark.slice(0, 160)); if (watchFacts.length > 6) watchFacts = watchFacts.slice(-6);
+            addMsg("jarvis", remark);
+            const hasKey = currentProvider() === "fish" ? !!localStorage.getItem(LS_FISH_KEY) : !!localStorage.getItem(LS_ELEVEN_KEY);
+            if (hasKey && audioOn) { try { await speak(remark); } catch (e) {} }
+          }
+        }
+      }
+    } catch (e) { /* a failed frame stays silent */ }
+    finally { watchWorking = false; }
+  }
+  if (watching) { try { clearTimeout(watchTimer); } catch (e) {} watchTimer = setTimeout(watchLoopTick, watchIntervalMs()); }
+}
+async function startWatch() {
+  if (watching) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    addMsg("sys", "This browser cannot share its screen, sir — Chrome or Edge on desktop is your best bet, ideally from the pop-out window.");
+    return;
+  }
+  let stream = null;
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 2 } }, audio: true }); }
+  catch (e) { addMsg("sys", "Screen share declined or unavailable, sir — my eyes stay closed."); return; }
+  watching = true;
+  watchStream = stream;
+  try {
+    // Tap the shared audio for loudness analysis. Never connected to any
+    // destination, so it is never heard aloud and can never feed the orb.
+    const atracks = stream.getAudioTracks();
+    if (atrooms && atracks.length) {
+      watchAudioCtx = watchAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (watchAudioCtx.state === "suspended") { try { await watchAudioCtx.resume(); } catch (e) {} }
+      watchAudioSrc = watchAudioCtx.createMediaStreamSource(new MediaStream(atracks));
+      watchAnalyser = watchAudioCtx.createAnalyser();
+      watchAnalyser.fftSize = 2048;
+      watchAudioSrc.connect(watchAnalyser);
+    }
+  } catch (e) { watchAnalyser = null; watchAudioSrc = null; }
+  lastWatchRemark = ""; lastWatchSpokeAt = 0; watchFacts = []; lastRemarkThumb = null;
+  watchVideoEl.srcObject = stream;
+  watchVideoEl.hidden = false;
+  try { await watchVideoEl.play(); } catch (e) {}
+  try { stream.getVideoTracks()[0].onended = () => stopWatch("Screen share ended, sir — eyes closed."); } catch (e) {}
+  setBtnIcon(watchBtn, "stop"); try { watchBtn.classList.add("active"); } catch (e) {}
+  addMsg("sys", "Eyes on your screen, sir — I shall remark only when something deserves it. (Best from the pop-out window; frames are analysed, so keep sensitive material off-screen. Anti-feedback: use headphones, and never share this tab's own audio back to me — if I hear myself, we spiral.)");
+  watchTimer = setTimeout(watchLoopTick, 1500);
+  startTranscriber(); // speech from the shared screen, if it carries audio
+}
+function stopWatch(note) {
+  if (!watching && !watchStream) return;
+  watching = false;
+  try { clearTimeout(watchTimer); } catch (e) {}
+  try { if (watchStream) watchStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); } catch (e) {}
+  watchStream = null;
+  try { if (watchAudioSrc) watchAudioSrc.disconnect(); } catch (e) {}
+  if (!listenOn) stopTranscriber();
+  watchAudioSrc = null; watchAnalyser = null;
+  if (watchAudioCtx) { try { watchAudioCtx.suspend(); } catch (e) {} }
+  try { watchVideoEl.pause(); watchVideoEl.srcObject = null; } catch (e) {}
+  watchVideoEl.hidden = true;
+  setBtnIcon(watchBtn, "tv"); try { watchBtn.classList.remove("active"); } catch (e) {}
+  setStatus(idleStatus(), false);
+  if (note) addMsg("sys", note);
+}
+
+// ---- listen: Jarvis monitors a chosen microphone / audio source ----
+// Remarks are ephemeral commentary, like screen watch: never synced, never memorised.
+// Browsers list microphones only — system audio needs a virtual cable
+// (VB-Cable, VoiceMeeter, BlackHole), which then appears as a microphone.
+const LS_LISTEN_MIC = "jarvis_listen_mic";
+let listenOn = false, listenStream = null, listenAnalyser = null, listenSrc = null;
+let listenTimer = 0, listenLoudSince = 0, listenThinking = false;
+let lastListenSpokeAt = 0, listenLabel = "", lastClipAt = 0; // last clipping tick — prompt memory so a hot signal is never called "faint"
+const LISTEN_MIN_GAP = 30000; // at most one sound remark per 30s
+let listenModSince = 0; // since when moderate+ audio has held (music watch)
+async function estimateTempo() {
+  // Rough BPM from an onset-flux autocorrelation burst (~6.4s). Acoustic fact, not genre.
+  if (!listenAnalyser) return null;
+  try {
+    const N = 128, hopMs = 50;
+    const e = new Float32Array(N);
+    const buf = new Float32Array(listenAnalyser.fftSize);
+    for (let k = 0; k < N; k++) {
+      listenAnalyser.getFloatTimeDomainData(buf);
+      let s = 0, n = 0;
+      for (let i = 0; i < buf.length; i += 8) { s += buf[i] * buf[i]; n++; }
+      e[k] = n ? s / n : 0;
+      await new Promise((r) => setTimeout(r, hopMs));
+    }
+    const flux = [];
+    for (let k = 1; k < N; k++) flux.push(Math.max(0, e[k] - e[k - 1]));
+    let best = null, sum = 0, cnt = 0;
+    for (let bpm = 60; bpm <= 180; bpm += 2) {
+      const lag = Math.max(1, Math.round((60 / bpm) / (hopMs / 1000)));
+      let s = 0, n = 0;
+      for (let k = lag; k < flux.length; k++) { s += flux[k] * flux[k - lag]; n++; }
+      const v = n ? s / n : 0;
+      sum += v; cnt++;
+      if (!best || v > best.v) best = { bpm, v };
+    }
+    if (!best || best.v < 1.4 * (sum / Math.max(1, cnt))) return null; // no clear pulse
+    return best.bpm;
+  } catch (e) { return null; }
+}
+function spectralVibe() {
+  // Bass weight vs brightness from the live spectrum. Acoustic fact, not genre.
+  if (!listenAnalyser || !watchAudioCtx) return null;
+  try {
+    const an = listenAnalyser;
+    const bins = new Uint8Array(an.frequencyBinCount);
+    an.getByteFrequencyData(bins);
+    const binHz = watchAudioCtx.sampleRate / an.fftSize;
+    let bass = 0, high = 0, total = 0, sat = 0;
+    for (let i = 0; i < bins.length; i++) {
+      if (bins[i] >= 255) sat++;
+      const v = bins[i] / 255; total += v;
+      const f = i * binHz;
+      if (f < 250) bass += v;
+      if (f > 4000) high += v;
+    }
+    if (total <= 0.01) return null;
+    if (sat > bins.length * 0.25) return null; // saturated — source too hot, tone unreadable not bright
+    return { bass: bass / total, bright: high / total };
+  } catch (e) { return null; }
+}
+function vibeWords(bpm, spec) {
+  const bits = [];
+  if (bpm) bits.push("about " + bpm + " BPM", bpm >= 120 ? "driving" : bpm >= 95 ? "easy-going" : "laid-back");
+  if (spec) {
+    if (spec.bass > 0.45) bits.push("bass-heavy");
+    if (spec.bright > 0.25) bits.push("bright");
+    else if (spec.bright < 0.08) bits.push("mellow-toned");
+  }
+  return bits.length ? bits.join(", ") : "steady sound";
+}
+function analyserLevel(an) {
+  // Raw peak plus clipping fraction, straight off the source. A clipped
+  // signal is all flat-tops and must stay undescribed until the source cools down.
+  try {
+    const buf = new Float32Array(an.fftSize);
+    an.getFloatTimeDomainData(buf);
+    let peak = 0, clip = 0, n = 0;
+    for (let i = 0; i < buf.length; i += 4) { const v = Math.abs(buf[i]); if (v > peak) peak = v; if (v >= 0.99) clip++; n++; }
+    return { peak, clip: n ? clip / n : 0 };
+  } catch (e) { return { peak: 0, clip: 0 }; }
+}
+// (listen gain stage removed Dec 9 — the source feeds the analyser directly, so levels are honest)
+function analyserPeak(an) {
+  try {
+    const buf = new Float32Array(an.fftSize);
+    an.getFloatTimeDomainData(buf);
+    let peak = 0;
+    for (let i = 0; i < buf.length; i += 4) { const v = Math.abs(buf[i]); if (v > peak) peak = v; }
+    return peak;
+  } catch (e) { return 0; }
+}
+// ---- music ears (YAMNet AudioSet, on-device, no key) ----
+// Recognises genre family, instruments, singing and vibe from the sound itself
+// — never specific songs, artists, or albums. Runs in music mode (the default);
+// speech mode transcribes words instead.
+const YAMNET_LABELS = ["Speech","Child speech, kid speaking","Conversation","Narration, monologue","Babbling","Speech synthesizer","Shout","Bellow","Whoop","Yell","Children shouting","Screaming","Whispering","Laughter","Baby laughter","Giggle","Snicker","Belly laugh","Chuckle, chortle","Crying, sobbing","Baby cry, infant cry","Whimper","Wail, moan","Sigh","Singing","Choir","Yodeling","Chant","Mantra","Child singing","Synthetic singing","Rapping","Humming","Groan","Grunt","Whistling","Breathing","Wheeze","Snoring","Gasp","Pant","Snort","Cough","Throat clearing","Sneeze","Sniff","Run","Shuffle","Walk, footsteps","Chewing, mastication","Biting","Gargling","Stomach rumble","Burping, eructation","Hiccup","Fart","Hands","Finger snapping","Clapping","Heart sounds, heartbeat","Heart murmur","Cheering","Applause","Chatter","Crowd","Hubbub, speech noise, speech babble","Children playing","Animal","Domestic animals, pets","Dog","Bark","Yip","Howl","Bow-wow","Growling","Whimper (dog)","Cat","Purr","Meow","Hiss","Caterwaul","Livestock, farm animals, working animals","Horse","Clip-clop","Neigh, whinny","Cattle, bovinae","Moo","Cowbell","Pig","Oink","Goat","Bleat","Sheep","Fowl","Chicken, rooster","Cluck","Crowing, cock-a-doodle-doo","Turkey","Gobble","Duck","Quack","Goose","Honk","Wild animals","Roaring cats (lions, tigers)","Roar","Bird","Bird vocalization, bird call, bird song","Chirp, tweet","Squawk","Pigeon, dove","Coo","Crow","Caw","Owl","Hoot","Bird flight, flapping wings","Canidae, dogs, wolves","Rodents, rats, mice","Mouse","Patter","Insect","Cricket","Mosquito","Fly, housefly","Buzz","Bee, wasp, etc.","Frog","Croak","Snake","Rattle","Whale vocalization","Music","Musical instrument","Plucked string instrument","Guitar","Electric guitar","Bass guitar","Acoustic guitar","Steel guitar, slide guitar","Tapping (guitar technique)","Strum","Banjo","Sitar","Mandolin","Zither","Ukulele","Keyboard (musical)","Piano","Electric piano","Organ","Electronic organ","Hammond organ","Synthesizer","Sampler","Harpsichord","Percussion","Drum kit","Drum machine","Drum","Snare drum","Rimshot","Drum roll","Bass drum","Timpani","Tabla","Cymbal","Hi-hat","Wood block","Tambourine","Rattle (instrument)","Maraca","Gong","Tubular bells","Mallet percussion","Marimba, xylophone","Glockenspiel","Vibraphone","Steelpan","Orchestra","Brass instrument","French horn","Trumpet","Trombone","Bowed string instrument","String section","Violin, fiddle","Pizzicato","Cello","Double bass","Wind instrument, woodwind instrument","Flute","Saxophone","Clarinet","Harp","Bell","Church bell","Jingle bell","Bicycle bell","Tuning fork","Chime","Wind chime","Change ringing (campanology)","Harmonica","Accordion","Bagpipes","Didgeridoo","Shofar","Theremin","Singing bowl","Scratching (performance technique)","Pop music","Hip hop music","Beatboxing","Rock music","Heavy metal","Punk rock","Grunge","Progressive rock","Rock and roll","Psychedelic rock","Rhythm and blues","Soul music","Reggae","Country","Swing music","Bluegrass","Funk","Folk music","Middle Eastern music","Jazz","Disco","Classical music","Opera","Electronic music","House music","Techno","Dubstep","Drum and bass","Electronica","Electronic dance music","Ambient music","Trance music","Music of Latin America","Salsa music","Flamenco","Blues","Music for children","New-age music","Vocal music","A capella","Music of Africa","Afrobeat","Christian music","Gospel music","Music of Asia","Carnatic music","Music of Bollywood","Ska","Traditional music","Independent music","Song","Background music","Theme music","Jingle (music)","Soundtrack music","Lullaby","Video game music","Christmas music","Dance music","Wedding music","Happy music","Sad music","Tender music","Exciting music","Angry music","Scary music","Wind","Rustling leaves","Wind noise (microphone)","Thunderstorm","Thunder","Water","Rain","Raindrop","Rain on surface","Stream","Waterfall","Ocean","Waves, surf","Steam","Gurgling","Fire","Crackle","Vehicle","Boat, Water vehicle","Sailboat, sailing ship","Rowboat, canoe, kayak","Motorboat, speedboat","Ship","Motor vehicle (road)","Car","Vehicle horn, car horn, honking","Toot","Car alarm","Power windows, electric windows","Skidding","Tire squeal","Car passing by","Race car, auto racing","Truck","Air brake","Air horn, truck horn","Reversing beeps","Ice cream truck, ice cream van","Bus","Emergency vehicle","Police car (siren)","Ambulance (siren)","Fire engine, fire truck (siren)","Motorcycle","Traffic noise, roadway noise","Rail transport","Train","Train whistle","Train horn","Railroad car, train wagon","Train wheels squealing","Subway, metro, underground","Aircraft","Aircraft engine","Jet engine","Propeller, airscrew","Helicopter","Fixed-wing aircraft, airplane","Bicycle","Skateboard","Engine","Light engine (high frequency)","Dental drill, dentist's drill","Lawn mower","Chainsaw","Medium engine (mid frequency)","Heavy engine (low frequency)","Engine knocking","Engine starting","Idling","Accelerating, revving, vroom","Door","Doorbell","Ding-dong","Sliding door","Slam","Knock","Tap","Squeak","Cupboard open or close","Drawer open or close","Dishes, pots, and pans","Cutlery, silverware","Chopping (food)","Frying (food)","Microwave oven","Blender","Water tap, faucet","Sink (filling or washing)","Bathtub (filling or washing)","Hair dryer","Toilet flush","Toothbrush","Electric toothbrush","Vacuum cleaner","Zipper (clothing)","Keys jangling","Coin (dropping)","Scissors","Electric shaver, electric razor","Shuffling cards","Typing","Typewriter","Computer keyboard","Writing","Alarm","Telephone","Telephone bell ringing","Ringtone","Telephone dialing, DTMF","Dial tone","Busy signal","Alarm clock","Siren","Civil defense siren","Buzzer","Smoke detector, smoke alarm","Fire alarm","Foghorn","Whistle","Steam whistle","Mechanisms","Ratchet, pawl","Clock","Tick","Tick-tock","Gears","Pulleys","Sewing machine","Mechanical fan","Air conditioning","Cash register","Printer","Camera","Single-lens reflex camera","Tools","Hammer","Jackhammer","Sawing","Filing (rasp)","Sanding","Power tool","Drill","Explosion","Gunshot, gunfire","Machine gun","Fusillade","Artillery fire","Cap gun","Fireworks","Firecracker","Burst, pop","Eruption","Boom","Wood","Chop","Splinter","Crack","Glass","Chink, clink","Shatter","Liquid","Splash, splatter","Slosh","Squish","Drip","Pour","Trickle, dribble","Gush","Fill (with liquid)","Spray","Pump (liquid)","Stir","Boiling","Sonar","Arrow","Whoosh, swoosh, swish","Thump, thud","Thunk","Electronic tuner","Effects unit","Chorus effect","Basketball bounce","Bang","Slap, smack","Whack, thwack","Smash, crash","Breaking","Bouncing","Whip","Flap","Scratch","Scrape","Rub","Roll","Crushing","Crumpling, crinkling","Tearing","Beep, bleep","Ping","Ding","Clang","Squeal","Creak","Rustle","Whir","Clatter","Sizzle","Clicking","Clickety-clack","Rumble","Plop","Jingle, tinkle","Hum","Zing","Boing","Crunch","Silence","Sine wave","Harmonic","Chirp tone","Sound effect","Pulse","Inside, small room","Inside, large room or hall","Inside, public space","Outside, urban or manmade","Outside, rural or natural","Reverberation","Echo","Noise","Environmental noise","Static","Mains hum","Distortion","Sidetone","Cacophony","White noise","Pink noise","Throbbing","Vibration","Television","Radio","Field recording"];
+let musicBusy = false;
+let musicPrint = { text: "", t: 0 }; // newest fingerprint + wall time
+function musicLine() { // fresh fingerprint, or "" if stale/absent
+  if (!musicPrint.text || Date.now() - musicPrint.t > 90000) return "";
+  return musicPrint.text;
+}
+let mpAudioNS = null, yamnetClf = null, yamnetInit = null, yamnetFailed = false, yamnetNoteShown = false;
+async function getYamnet() {
+  if (yamnetClf) return yamnetClf;
+  if (yamnetFailed) return null;
+  if (!yamnetInit) yamnetInit = (async () => {
+    try {
+      if (!yamnetNoteShown) { yamnetNoteShown = true; addMsg("sys", "Warming up my music ears, sir — genre, instruments and vibe, all analysed on this device."); }
+      mpAudioNS = await import("https://esm.sh/@mediapipe/tasks-audio@0.10.20");
+      const resolver = await mpAudioNS.FilesetResolver.forAudioTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@0.10.20/wasm");
+      yamnetClf = await mpAudioNS.AudioClassifier.createFromOptions(resolver, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite" },
+        maxResults: 6,
+        scoreThreshold: 0.08
+      });
+      return yamnetClf;
+    } catch (e) { yamnetFailed = true; return null; }
+  })();
+  return await yamnetInit;
+}
+async function classifyWav(wav) { // Float32Array 16kHz mono -> top AudioSet display names
+  const clf = await getYamnet();
+  if (!clf || !wav || wav.length < 15600) return [];
+  try {
+    const res = clf.classify(wav, 16000); // one result per time chunk — average them
+    const agg = new Map();
+    for (const r of (res || [])) {
+      for (const head of ((r && r.classifications) || [])) {
+        for (const c of ((head && head.categories) || [])) {
+          const nm = c.displayName || c.categoryName;
+          if (!nm || nm === "Unknown") continue;
+          agg.set(nm, (agg.get(nm) || 0) + (c.score || 0));
+        }
+      }
+    }
+    const n = Math.max(1, (res || []).length);
+    return [...agg.entries()].map(([nm, s]) => [nm, s / n])
+      .filter(([, s]) => s >= 0.08).sort((a, b) => b[1] - a[1])
+      .slice(0, 6).map(([nm]) => nm);
+  } catch (e) { return []; }
+}
+async function musicChunk(blob) { // one 12s window -> rolling music fingerprint
+  if (musicBusy || !blob) return;
+  if (currentAudio || Date.now() - lastSpokeEndAt < 2500) return; // deaf while speaking
+  const model = await getYamnet();
+  if (!model) return;
+  musicBusy = true;
+  try {
+    const wav = await audioTo16k(blob);
+    const names = (wav && wav.length >= 16000) ? await classifyWav(wav) : [];
+    if (names.length) musicPrint = { text: names.join(" · ").toLowerCase(), t: Date.now() };
+  } catch (e) { /* a bad chunk stays silent */ }
+  finally { musicBusy = false; }
+}
+let lastMusicRemarks = []; // newest-last, cap 3 — every music note must take a fresh angle
+let prevPrint = ""; // last fingerprint, so he can notice what changed
+let musicLensIdx = 0;
+const MUSIC_LENSES = [ // rotating angles — never the same note twice
+  "Lead with the standout instruments and what each one seems to be doing.",
+  "Lead with the rhythm and movement — what the beat is doing to the room.",
+  "Lead with the mood and character — what it feels like, with dry wit.",
+  "Lead with texture and weight — the physical feel of the sound.",
+  "Lead with era and company — what it sounds descended from, without naming names."
+];
+async function hearChunk(blob) { // each 12s window: words in speech mode, music fingerprint in music mode
+  if (!blob) return;
+  if (transcribeEnabled()) return transcribeChunk(blob);
+  return musicChunk(blob);
+}
+async function sampleListenSpectrum(seconds) {
+  // A real listen: average the live spectrum over a couple of seconds instead
+  // of trusting one frame. Returns {bass, bright} ratios, or null.
+  if (!listenOn || !listenAnalyser || !watchAudioCtx) return null;
+  try {
+    const an = listenAnalyser;
+    const bins = new Uint8Array(an.frequencyBinCount);
+    const binHz = watchAudioCtx.sampleRate / an.fftSize;
+    const frames = Math.max(4, Math.round((seconds || 2) * 20)); // 50ms cadence
+    let bass = 0, high = 0, total = 0, sat = 0, got = 0;
+    for (let f = 0; f < frames; f++) {
+      if (!listenOn) return null;
+      an.getByteFrequencyData(bins);
+      for (let i = 0; i < bins.length; i++) {
+        if (bins[i] >= 255) sat++;
+        const v = bins[i] / 255; total += v;
+        const fr = i * binHz;
+        if (fr < 250) bass += v;
+        if (fr > 4000) high += v;
+      }
+      got++;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    if (!got || total <= 0.01 * got) return null;
+    if (sat > bins.length * 0.25 * got) return { bass: 0, bright: 0, saturated: true }; // pegged — source too hot. Flag it, never silently null it
+    return { bass: bass / total, bright: high / total };
+  } catch (e) { return null; }
+}
+function micGrant(constraints, ms) {
+  // getUserMedia can stall forever in some contexts; never leave the button dead.
+  return Promise.race([
+    navigator.mediaDevices.getUserMedia(constraints),
+    new Promise((_, rej) => setTimeout(() => rej(new Error("microphone timed out")), ms || 10000))
+  ]);
+}
+async function populateMics() {
+  let devices = [];
+  try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) {}
+  const mics = devices.filter((d) => d.kind === "audioinput");
+  const saved = localStorage.getItem(LS_LISTEN_MIC) || "";
+  micSelectEl.innerHTML = "";
+  if (!mics.length) {
+    const o = document.createElement("option"); o.value = ""; o.textContent = "No microphones found";
+    micSelectEl.appendChild(o); return false;
+  }
+  mics.forEach((d, i) => {
+    const o = document.createElement("option");
+    o.value = d.deviceId;
+    o.textContent = d.label || ("Microphone " + (i + 1));
+    micSelectEl.appendChild(o);
+  });
+  if (saved) micSelectEl.value = saved;
+  return true;
+}
+async function startListeningMic(deviceId) {
+  if (listenOn) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    addMsg("sys", "This browser cannot open a microphone, sir — Chrome or Edge on desktop is best.");
+    return;
+  }
+  let stream = null;
+  try {
+    try { stream = await micGrant({ audio: deviceId ? { deviceId: { exact: deviceId } } : true }, 15000); }
+    catch (e) { stream = await micGrant({ audio: true }, 15000); }
+  } catch (e) { addMsg("sys", "Microphone unavailable or declined, sir."); return; }
+  listenOn = true;
+  listenStream = stream;
+  listenLabel = (micSelectEl.selectedOptions && micSelectEl.selectedOptions[0])
+    ? micSelectEl.selectedOptions[0].textContent : "microphone";
+  try {
+    watchAudioCtx = watchAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (watchAudioCtx.state === "suspended") { try { await watchAudioCtx.resume(); } catch (e) {} }
+    listenSrc = watchAudioCtx.createMediaStreamSource(stream);
+    listenAnalyser = watchAudioCtx.createAnalyser();
+    listenAnalyser.fftSize = 2048;
+    listenSrc.connect(listenAnalyser); // analysed only, never played — no gain stage: the source reads exactly as it arrives
+  } catch (e) {
+    try { stream.getTracks().forEach((t) => { try { t.stop(); } catch (e2) {} }); } catch (e2) {}
+    listenOn = false; listenStream = null;
+    addMsg("sys", "Could not tap that microphone, sir.");
+    return;
+  }
+  try { stream.getAudioTracks()[0].onended = () => stopListeningMic("Microphone stream ended, sir."); } catch (e) {}
+  try { localStorage.setItem(LS_LISTEN_MIC, deviceId || ""); } catch (e) {}
+  setBtnIcon(listenBtn, "stop"); try { listenBtn.classList.add("active"); } catch (e) {}
+  micMeterWrapEl.hidden = false;
+  addMsg("sys", "Listening through " + listenLabel + ", sir — I shall remark on loud sounds and describe music: genre family, standout instruments, vibe, tempo (exact titles need song naming; deep genre/instruments/lyrics need deep listening — both optional items below). (Ephemeral ears only — music mode is default; tick 🗣 speech if you want words transcribed instead. If things read too quiet or distorted, adjust the volume of the source itself. Anti-feedback: with speakers loud I may hear myself — headphones break the loop; I stay deaf while I am speaking.)" + (googleKey() ? " Deep ears ready — ask 'what am I hearing?' for a proper ten-second listen." : " Set up deep listening in Settings and I can listen properly on request."));
+  listenLoudSince = 0;
+  try { clearInterval(listenTimer); } catch (e) {}
+  listenTimer = setInterval(listenTick, 500);
+  startTranscriber(); // speech from the chosen source, if Watch isn't already rolling
+}
+async function listenTick() {
+  if (!listenOn) return;
+  const lvl = listenAnalyser ? analyserLevel(listenAnalyser) : { peak: 0, clip: 0 };
+  const peak = lvl.peak; // direct read — no gain stage anywhere, so levels are honest
+  const clipping = lvl.clip > 0.02;
+  try {
+    micMeterEl.style.width = Math.min(100, Math.round(lvl.peak * 220)) + "%";
+    micMeterEl.style.background = clipping ? "#ff5252" : "#00e5ff";
+  } catch (e) {}
+  if (clipping) {
+    // A clipped signal is all flat-tops: tempo flat, spectrum harsh, tone a lie.
+    // Stay silent about the sound itself and say only what fixes it.
+    lastListenLevelDesc = "clipping — source too hot";
+    lastClipAt = Date.now();
+    listenLoudSince = 0;
+    listenModSince = 0; // clipped stretches must not seed music remarks either
+    if (!listenThinking && Date.now() - (listenTick._clipWarned || 0) > 120000) {
+      listenTick._clipWarned = Date.now();
+      addMsg("sys", "Your input is clipping, sir — it reaches me distorted, so I shall not describe it until it is clean. Turn the source itself (e.g. VoiceMeeter) down a notch.");
+    }
+    return;
+  }
+  lastListenLevelDesc = peak < 0.02 ? "silent (" + peak.toFixed(2) + ")" : peak < 0.12 ? "faint (" + peak.toFixed(2) + ")" : peak < 0.3 ? "moderate (" + peak.toFixed(2) + ")" : "loud (" + peak.toFixed(2) + ")";
+  if (busy || listening || currentAudio || listenThinking || Date.now() - lastSpokeEndAt < 2500) { listenLoudSince = 0; return; } // never react over other audio
+  const now = Date.now();
+  if (peak > 0.3) {
+    if (!listenLoudSince) listenLoudSince = now;
+    if (now - listenLoudSince > 2000 && now - lastListenSpokeAt > LISTEN_MIN_GAP) {
+      listenLoudSince = 0;
+      // Sustained moderate+ sound beforehand means this spike sits inside ongoing
+      // music or programme — a drop or crash in the song, not a bang in a quiet
+      // room. The steady-music path below acknowledges that properly; a worried
+      // "I hope that wasn't..." here would be Jarvis fretting at the band.
+      const musicBed = listenModSince && (now - listenModSince > 5000);
+      if (!musicBed) {
+        listenThinking = true;
+        try { await listenRemark("A loud sound just came through in an otherwise quiet room (input level " + peak.toFixed(2) + "). If it plainly sounds like something fell or broke, one dry concerned line at most — but if it could be music starting up, stay silent (...). Either way, never describe the sound's texture, timbre, or character."); }
+        finally { listenThinking = false; }
+      }
+    }
+  } else listenLoudSince = 0;
+  // steady music-like audio (not just loud spikes) → vibe remark, same cooldown
+  if (peak > 0.06) { if (!listenModSince) listenModSince = now; } else listenModSince = 0;
+  if (!listenThinking && listenModSince && now - listenModSince > 10000 && now - lastListenSpokeAt > LISTEN_MIN_GAP) {
+    listenModSince = 0;
+    listenThinking = true;
+    try {
+      const [tempo, spec] = await Promise.all([estimateTempo(), sampleListenSpectrum(2)]);
+      if (spec && spec.saturated) { listenModSince = 0; return; } // distorted window — re-arm quietly, describe nothing (finally releases listenThinking)
+      const vibe = vibeWords(tempo, spec);
+      const print = musicLine();
+      const before = prevPrint ? prevPrint.split(" · ") : [];
+      const now = print ? print.split(" · ") : [];
+      const newly = now.filter((x) => x && !before.includes(x)).slice(0, 3);
+      const gone = before.filter((x) => x && now.length && !now.includes(x)).slice(0, 3);
+      const lens = MUSIC_LENSES[musicLensIdx++ % MUSIC_LENSES.length];
+      const said = await listenRemark("Music has been playing steadily (" + vibe + ", from a fresh few seconds of listening)." + (print ? " My on-device music recogniser picks out (acoustic facts, may mishear): " + print + "." : " My recogniser has no fingerprint of it yet — stay general.") + (newly.length ? " Newly audible: " + newly.join(", ") + "." : "") + (gone.length ? " Dropped away: " + gone.join(", ") + "." : "") + " " + lens + (lastMusicRemarks.length ? " Your last music notes (take a different angle and different wording — never open the same way twice): " + lastMusicRemarks.map((x) => "\"" + x.slice(0, 120) + "\"").join(" ") : "") + " One short spoken sentence. Never name a specific song, artist, or album. Any singing is part of the music: never quote it, never treat it as speech spoken to you.", false);
+      if (said) {
+        lastMusicRemarks.push(said);
+        if (lastMusicRemarks.length > 3) lastMusicRemarks = lastMusicRemarks.slice(-3);
+        prevPrint = print || before.join(" · ");
+      }
+    } finally { listenThinking = false; }
+    lastListenSpokeAt = Date.now();
+  }
+}
+async function listenRemark(context, includeTranscript) {
+  // includeTranscript false for music remarks: transcribed lyrics are not speech.
+  let remark = "";
+  try {
+    const r = await root.generateText({
+      instruction: "You are J.A.R.V.I.S., Tony Stark's butler AI, listening through the user's selected source (" + listenLabel + "). Manner: calm, dry, understated butler's English; one wry line at most; no exclamation marks, ever. " + context + ((includeTranscript !== false && transcriptLine()) ? " Overheard speech lately (machine transcript, may mishear): \"" + transcriptLine() + "\"." : "") + " If it deserves one short spoken sentence, reply with ONLY that sentence. Otherwise reply with exactly: ...",
+      stopSequences: ["\nUser:"]
+    });
+    const raw = (r && r.text ? r.text : String(r || "")).trim();
+    if (raw && !/^[.\s…]*$/.test(raw)) remark = raw.split(/(?<=[.!?])\s+/)[0].trim().slice(0, 280);
+  } catch (e) {}
+  if (!remark || !listenOn || busy || listening || currentAudio || Date.now() - lastSpokeEndAt < 2500) return "";
+  lastListenSpokeAt = Date.now();
+  addMsg("jarvis", remark);
+  const hasKey = currentProvider() === "fish" ? !!localStorage.getItem(LS_FISH_KEY) : !!localStorage.getItem(LS_ELEVEN_KEY);
+  if (hasKey && audioOn) { try { await speak(remark); } catch (e) {} }
+  return remark;
+}
+function stopListeningMic(note) {
+  if (!listenOn && !listenStream) return;
+  listenOn = false;
+  try { clearInterval(listenTimer); } catch (e) {}
+  try { if (listenStream) listenStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); } catch (e) {}
+  listenStream = null;
+  if (!watching) stopTranscriber();
+  try { if (listenSrc) listenSrc.disconnect(); } catch (e) {}
+  listenSrc = null; listenAnalyser = null;
+  if (watchAudioCtx && !watchAnalyser) { try { watchAudioCtx.suspend(); } catch (e) {} }
+  micMeterWrapEl.hidden = true;
+  micSelectEl.hidden = true;
+  setBtnIcon(listenBtn, "phones"); try { listenBtn.classList.remove("active"); } catch (e) {}
+  setStatus(idleStatus(), false);
+  if (note) addMsg("sys", note);
+}
+
+// ---- on-device transcription (whisper-tiny, local, no key) ----
+// Rolling 12s windows from the watch/listen audio; newest 3 kept (~36s).
+// Everything stays on the device: model runs in this page, audio never uploads.
+const LS_TRANSCRIBE = "jarvis_transcribe";
+let whisperPipe = null, whisperLoading = null, whisperFailed = false, whisperNoteShown = false;
+let transcribing = false, mediaRec = null, recStream = null;
+function transcribeEnabled() { return localStorage.getItem(LS_TRANSCRIBE) === "1"; } // speech mode is opt-in; music mode (genre/instruments/vibe) is the default
+async function getWhisper() {
+  if (whisperPipe) return whisperPipe;
+  if (whisperFailed) return null;
+  if (!whisperLoading) whisperLoading = (async () => {
+    try {
+      let pipeline = null;
+      try {
+        ({ pipeline } = await import("https://esm.sh/@huggingface/transformers"));
+        try { whisperPipe = await pipeline("automatic-speech-recognition", "Xenova/whisper-tiny.en", { dtype: "q8", device: "wasm" }); }
+        catch (e) { whisperPipe = await pipeline("automatic-speech-recognition", "Xenova/whisper-tiny.en"); }
+      } catch (e) {
+        ({ pipeline } = await import("https://esm.sh/@xenova/transformers"));
+        whisperPipe = await pipeline("automatic-speech-recognition", "Xenova/whisper-tiny.en");
+      }
+      return whisperPipe;
+    } catch (e) { whisperFailed = true; return null; }
+  })();
+  return await whisperLoading;
+}
+async function audioTo16k(blob) {
+  watchAudioCtx = watchAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  try { if (watchAudioCtx.state === "suspended") await watchAudioCtx.resume(); } catch (e) {}
+  const dec = await watchAudioCtx.decodeAudioData(await blob.arrayBuffer());
+  if (!dec || !dec.duration) return null;
+  const len = Math.max(1600, Math.floor(dec.duration * 16000));
+  const off = new OfflineAudioContext(1, len, 16000);
+  const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start(0);
+  return (await off.startRendering()).getChannelData(0);
+}
+async function transcribeChunk(blob) {
+  if (transcribing || !blob) return;
+  // Deaf while speaking (plus tail): the mics/tab feed carry his own voice then.
+  if (currentAudio || Date.now() - lastSpokeEndAt < 2500) return;
+  const pipe = await getWhisper();
+  if (!pipe) {
+    if (!whisperNoteShown) { whisperNoteShown = true; addMsg("sys", "On-device transcription is unavailable in this browser, sir — I shall rely on ears alone."); }
+    return;
+  }
+  transcribing = true;
+  try {
+    const wav = await audioTo16k(blob);
+    if (wav && wav.length >= 16000) {
+      const out = await pipe(wav);
+      const text = (out && out.text ? out.text : "").trim();
+      // Whisper hallucinates stock phrases on silence/noise — never memorise those.
+      const low = text.toLowerCase().replace(/[.\s…]+$/g, "");
+      const junk = ["", "you", "thank you", "thanks", "thanks for watching", "[music]", "[silence]", "[blank_audio]"];
+      if (text.length > 3 && !junk.includes(low) && !chunkIsEcho(text)) {
+        liveTranscript.push({ t: Date.now(), text: text.slice(0, 500) });
+        if (liveTranscript.length > 3) liveTranscript = liveTranscript.slice(-3);
+      }
+    }
+  } catch (e) { /* a bad chunk stays silent */ }
+  finally { transcribing = false; }
+}
+function startTranscriber() { // rolls in both modes: words in speech mode, music fingerprints in music mode
+  if (mediaRec && mediaRec.state !== "inactive") return; // already rolling
+  let tracks = [];
+  try {
+    if (watchStream) tracks = tracks.concat(watchStream.getAudioTracks());
+    if (!tracks.length && listenStream) tracks = tracks.concat(listenStream.getAudioTracks());
+  } catch (e) {}
+  if (!tracks.length) return;
+  try {
+    recStream = new MediaStream(tracks);
+    mediaRec = new MediaRecorder(recStream);
+    mediaRec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 1000) hearChunk(ev.data); };
+    mediaRec.start(12000); // 12s windows
+    if (transcribeEnabled()) getWhisper().then((p) => {
+      if (!whisperNoteShown) {
+        whisperNoteShown = true;
+        addMsg("sys", p ? "Transcription online, sir — I can follow speech now." : "On-device transcription is unavailable in this browser, sir — I shall rely on ears alone.");
+      }
+    });
+    else getYamnet().then((m) => {
+      if (!m && !startTranscriber._earWarned) { startTranscriber._earWarned = true; addMsg("sys", "My music ears failed to warm up, sir — I shall describe music by feel (tempo, energy) alone."); }
+    });
+  } catch (e) { mediaRec = null; recStream = null; }
+}
+function stopTranscriber() {
+  try { if (mediaRec && mediaRec.state !== "inactive") mediaRec.stop(); } catch (e) {}
+  mediaRec = null; recStream = null;
+}
+
+// ---- speech input ----
+function recogCtor() {
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+function stopListening() {
+  listening = false;
+  try { if (recog) recog.stop(); } catch (e) {}
+  setBtnIcon(micBtn, "mic");
+}
+
+function listenOnce() {
+  return new Promise((resolve) => {
+    const Ctor = recogCtor();
+    if (!Ctor) { addMsg("sys", "This browser has no SpeechRecognition — type instead, sir. (Chrome on desktop/Android works best.)"); resolve(null); return; }
+    try { if (recog) recog.abort(); } catch (e) {}
+    const r = new Ctor();
+    recog = r;
+    r.lang = "en-GB";
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    let finalText = "";
+    lastRecogError = "";
+    listening = true;
+    setBtnIcon(micBtn, "stop");
+    setStatus("LISTENING...", true);
+    r.onresult = (ev) => {
+      let interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalText += t;
+        else interim += t;
+      }
+      msgInput.value = (finalText + interim).trim();
+    };
+    r.onerror = (ev) => {
+      lastRecogError = (ev && ev.error) || "error";
+      listening = false; setBtnIcon(micBtn, "mic");
+      resolve(finalText.trim() || null);
+    };
+    r.onend = () => {
+      listening = false;
+      setBtnIcon(micBtn, "mic");
+      resolve(finalText.trim() || msgInput.value.trim() || null);
+    };
+    try { r.start(); } catch (e) { resolve(null); }
+    setTimeout(() => { if (listening) { try { r.stop(); } catch (e) {} } }, 20000);
+  });
+}
+
+let loopGuard = false;
+let lastRecogError = "", micWarned = false;
+// Explains a failed listen in plain terms (permission/mic/service vs plain silence).
+function recogAdvice(err, always) {
+  if (!err || err === "no-speech" || err === "aborted") return;
+  if (err === "not-allowed" || err === "service-not-allowed") {
+    if (always || !micWarned) { micWarned = true; addMsg("sys", "I cannot hear you, sir — the microphone is blocked. Click the mic/lock icon in the address bar, allow the microphone for this site, reload, and check your OS input device. Voice Mode always uses the system DEFAULT microphone."); }
+  } else if (err === "audio-capture" || err === "not-found" || err === "device-no-longer-available") {
+    if (always || !micWarned) { micWarned = true; addMsg("sys", "No microphone found, sir — plug one in (or set the OS default input), reload, and try again."); }
+  } else if (always || !micWarned) {
+    micWarned = true;
+    addMsg("sys", "Speech recognition hiccup (" + err + "), sir — keeping the line open. If it persists, Chrome on desktop is the safest bet.");
+  }
+}
+async function startVoiceLoop(early) {
+  // early: called ~2s before his last sentence ends, while busy — the mic
+  // opens under his tail so an early answer is caught, not clipped.
+  if (!voiceMode || loopGuard) return;
+  if (busy && !early) return;
+  if (!recogCtor()) return;
+  const gen = speakGen;
+  loopGuard = true;
+  const echoCtx = early ? echoSentence : ""; // what he was still saying as the mic opened
+  const heardRaw = await listenOnce();
+  const err = lastRecogError; lastRecogError = "";
+  loopGuard = false;
+  if (!voiceMode) { setStatus(idleStatus(), false); return; }
+  if (gen !== speakGen) return; // a newer turn owns the mic now — stale, drop (replaces the old busy check)
+  const heard = echoCtx ? stripEchoTail(heardRaw, echoCtx) : heardRaw;
+  if (heard) { micWarned = false; askJarvis(heard); return; }
+  if (err === "not-allowed" || err === "service-not-allowed" || err === "audio-capture") {
+    recogAdvice(err, false);
+    setStatus("MIC BLOCKED — CHECK PERMISSION", true);
+    setTimeout(() => { if (voiceMode && !busy) startVoiceLoop(); }, 5000);
+    return;
+  }
+  recogAdvice(err, false);
+  // Silence or a transient blip: keep the call open, don't let one hiccup end hands-free.
+  setStatus(idleStatus(), false);
+  setTimeout(() => { if (voiceMode && !busy) startVoiceLoop(); }, 700);
+}
+
+// ---- wiring ----
+sendBtn.onclick = () => { unlockAudio(); askJarvis(msgInput.value); };
+msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { unlockAudio(); askJarvis(msgInput.value); } });
+micBtn.onclick = async () => {
+  unlockAudio();
+  if (listening) { stopListening(); return; }
+  if (busy || currentAudio) stopSpeaking(); // barge in: cut him off, then listen
+  const heard = await listenOnce();
+  setStatus(idleStatus(), false);
+  if (heard) { micWarned = false; askJarvis(heard); }
+  else { recogAdvice(lastRecogError, true); if (voiceMode && !busy) startVoiceLoop(); }
+};
+voiceModeToggle.checked = voiceMode;
+voiceModeToggle.onchange = () => {
+  unlockAudio();
+  voiceMode = voiceModeToggle.checked;
+  localStorage.setItem(LS_VOICE_MODE, voiceMode ? "1" : "0");
+  try { callBtn.classList.toggle("active", voiceMode); } catch (e) {}
+  if (voiceMode) { addMsg("sys", "Voice mode engaged — hands-free call open, sir. I open my ears just before I finish speaking, so talk over my tail — no need to wait your turn. (Talk uses your system DEFAULT microphone — set it in OS sound settings. 👂 Listen can watch another source, e.g. a virtual cable, at the same time.)"); setStatus(idleStatus(), false); startVoiceLoop(); }
+  else { stopListening(); stopSpeaking(); setStatus(idleStatus(), false); addMsg("sys", "Voice mode off — text interface, sir."); }
+};
+// ---- minimal icon bar: panels + hands-free call ----
+function closePanels() { try { settingsEl.hidden = true; } catch (e) {} try { memMenuEl.hidden = true; } catch (e) {} }
+const ICONS = {
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1"/></svg>',
+  tv: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M9 20h6"/></svg>',
+  phones: '<svg viewBox="0 0 24 24"><path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/></svg>'
+};
+function setBtnIcon(btn, name) { try { if (btn && ICONS[name]) btn.innerHTML = ICONS[name]; } catch (e) {} }
+memBtn.onclick = () => {
+  const willOpen = memMenuEl.hidden;
+  closePanels();
+  if (willOpen) { memMenuEl.hidden = false; try { refreshMemState(); } catch (e) {} }
+};
+settingsBtn.onclick = () => {
+  const willOpen = settingsEl.hidden;
+  closePanels();
+  if (willOpen) { settingsEl.hidden = false; try { refreshKeyState(); } catch (e) {} }
+};
+callBtn.onclick = () => {
+  unlockAudio();
+  voiceModeToggle.checked = !voiceModeToggle.checked;
+  voiceModeToggle.onchange();
+};
+try { callBtn.classList.toggle("active", voiceMode); } catch (e) {}
+function refreshMute() {
+  muteBtn.textContent = audioOn ? "🔊 Voice: ON" : "🔇 Voice: OFF";
+  if (!busy) setStatus(idleStatus(), false);
+}
+muteBtn.onclick = () => {
+  unlockAudio();
+  audioOn = !audioOn;
+  localStorage.setItem(LS_MUTED, audioOn ? "0" : "1");
+  if (!audioOn) { stopSpeaking(); addMsg("sys", "Voice muted, sir — replies will be text only. Tap Voice: ON to hear me again."); }
+  else addMsg("sys", "Voice on, sir.");
+  refreshMute();
+};
+saveKeyBtn.onclick = () => {
+  const v = (keyInput.value || "").trim();
+  if (!v) { addMsg("sys", "No key entered, sir."); return; }
+  localStorage.setItem(currentProvider() === "fish" ? LS_FISH_KEY : LS_ELEVEN_KEY, v);
+  keyInput.value = "";
+  refreshKeyState();
+  addMsg("sys", "Voice saved on this device only, sir. Cloned voice enabled.");
+};
+forgetKeyBtn.onclick = () => { localStorage.removeItem(currentProvider() === "fish" ? LS_FISH_KEY : LS_ELEVEN_KEY); refreshKeyState(); addMsg("sys", "Voice key forgotten on this device, sir."); };
+saveVoiceBtn.onclick = () => {
+  const v = (voiceInput.value || "").trim();
+  if (!v) { addMsg("sys", "No voice ID entered, sir."); return; }
+  const p = currentProvider();
+  localStorage.setItem(p === "fish" ? LS_FISH_VOICE : LS_ELEVEN_VOICE, v);
+  voiceInput.value = "";
+  refreshKeyState();
+  addMsg("sys", (p === "fish" ? "Primary" : "Secondary") + " voice saved on this device, sir.");
+};
+testVoiceBtn.onclick = async () => {
+  unlockAudio();
+  const creds = getVoiceCreds();
+  if (!creds) return;
+  if (!audioOn) { audioOn = true; try { localStorage.setItem(LS_MUTED, "0"); } catch (e) {} refreshMute(); }
+  setStatus("SPEAKING...", true);
+  addMsg("sys", "Testing voice, sir — you should hear me in a moment…");
+  try {
+    await speak("Good day, sir. Voice systems online.");
+    addMsg("sys", "Voice test passed, sir. If you heard nothing, check this device's volume, silent switch, and the 🔊 slider in Settings.");
+  } catch (e) {
+    addMsg("sys", "Voice test failed: " + (e && e.message ? e.message : e));
+  } finally {
+    if (!busy) setStatus(idleStatus(), false);
+  }
+};
+providerSelect.onchange = () => {
+  const p = currentProvider();
+  localStorage.setItem(LS_PROVIDER, p);
+  fishWatch.offered = false; // a manual engine change settles any pending offer
+  if (p === "fish") { fishWatch.declined = false; fishWatch.healthy = false; fishWatch.fastStreak = 0; }
+  // Keep the model valid for the chosen engine: a primary model ID sent to
+  // the secondary engine (or vice versa) just errors, so auto-switch on change.
+  if (p === "eleven" && !String(modelSelect.value).startsWith("eleven")) modelSelect.value = "eleven_turbo_v2_5";
+  if (p === "fish" && !String(modelSelect.value).startsWith("s3-")) modelSelect.value = "s3-pro-free";
+  localStorage.setItem(LS_MODEL, modelSelect.value);
+  keyInput.placeholder = p === "fish"
+    ? "Primary voice (private to this device)"
+    : "Secondary voice (private to this device)";
+  voiceInput.placeholder = p === "fish"
+    ? "Primary voice reference_id (e.g. from your cloned voice)"
+    : "Secondary voice_id (your saved voice is already filled in)";
+  refreshKeyState();
+};
+modelSelect.onchange = () => localStorage.setItem(LS_MODEL, modelSelect.value);
+saveAuddBtn.onclick = () => {
+  const v = (auddInput.value || "").trim();
+  if (!v) { addMsg("sys", "Nothing entered, sir."); return; }
+  try { localStorage.setItem(LS_AUDD_KEY, v); } catch (e) {}
+  auddInput.value = "";
+  addMsg("sys", "Song naming saved on this device only, sir — ask me 'what song is this?' while music plays.");
+};
+forgetAuddBtn.onclick = () => { try { localStorage.removeItem(LS_AUDD_KEY); } catch (e) {} addMsg("sys", "Song naming forgotten on this device, sir."); };
+saveGoogleBtn.onclick = () => {
+  const v = (googleInput.value || "").trim();
+  if (!v) { addMsg("sys", "Nothing entered, sir."); return; }
+  if (!/^AIza[0-9A-Za-z_\-]{20,}/.test(v)) { addMsg("sys", "That format is not recognised, sir — double-check the copied key."); return; }
+  try { localStorage.setItem(LS_GOOGLE_KEY, v); } catch (e) {}
+  googleInput.value = "";
+  addMsg("sys", "Deep listening is ready, sir — ask 'what am I hearing?' while music plays and I shall listen properly. Clips go to the analysis service only when you ask.");
+};
+forgetGoogleBtn.onclick = () => { try { localStorage.removeItem(LS_GOOGLE_KEY); } catch (e) {} addMsg("sys", "Deep listening forgotten on this device, sir — back to on-device ears."); };
+clearBtn.onclick = () => { stopSpeaking(); stopListening(); messages = []; logCtn.innerHTML = ""; addMsg("sys", "Memory of this session cleared, sir."); syncSend({ t: "clear" }); };
+popoutBtn.onclick = openPopout;
+watchBtn.onclick = () => { if (watching) stopWatch("Eyes closed, sir."); else startWatch(); };
+listenBtn.onclick = async () => {
+  if (listenOn) { stopListeningMic("Ears closed, sir."); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+    addMsg("sys", "This browser cannot list microphones, sir — Chrome or Edge on desktop is best.");
+    return;
+  }
+  try { // one temporary grant so real device names appear instead of blanks
+    const tmp = await micGrant({ audio: true }, 10000);
+    try { tmp.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); } catch (e) {}
+  } catch (e) { addMsg("sys", "Microphone access declined, sir — I cannot hear a thing."); return; }
+  const ok = await populateMics();
+  micSelectEl.hidden = false;
+  try { listenRowEl.hidden = false; } catch (e) {}
+  if (!ok) addMsg("sys", "No microphones found, sir.");
+  else addMsg("sys", "Pick the source I should listen to, sir.");
+};
+try { if (!micSelectEl.hidden) listenRowEl.hidden = false; } catch (e) {}
+micSelectEl.onchange = () => { if (micSelectEl.value) startListeningMic(micSelectEl.value); };
+volEl.value = Math.round(jarvisVolume() * 100); // Jarvis volume slider: persisted, live even mid-sentence
+volValEl.textContent = volEl.value + "%";
+volEl.oninput = () => {
+  const v = Math.min(400, Math.max(0, parseInt(volEl.value, 10) || 0)) / 100;
+  try { localStorage.setItem(LS_VOLUME, String(v)); } catch (e) {}
+  volValEl.textContent = Math.round(v * 100) + "%";
+  if (voiceGain) { try { voiceGain.gain.value = v; } catch (e) {} }
+  if (v > 1 && !volEl._warnedHi) { volEl._warnedHi = true; addMsg("sys", "Past 100% the voice can distort on loud passages, sir — back it off if he starts sounding harsh."); }
+};
+volResetBtn.onclick = () => { volEl.value = "100"; volEl.oninput(); }; // one tap back to normal loudness
+watchIntervalSelect.value = localStorage.getItem(LS_WATCH_MS) || "6000";
+watchDetailSelect.value = localStorage.getItem(LS_WATCH_W) || "640";
+watchIntervalSelect.onchange = () => localStorage.setItem(LS_WATCH_MS, watchIntervalSelect.value);
+watchDetailSelect.onchange = () => localStorage.setItem(LS_WATCH_W, watchDetailSelect.value);
+function setSpeechListen(on) { // one setting, two checkboxes (here + Settings): music-safe mode stops lyric transcription
+  localStorage.setItem(LS_TRANSCRIBE, on ? "1" : "0");
+  transcribeToggle.checked = on; speechToggle.checked = on;
+  if (!on) stopTranscriber();
+  else if (watching || listenOn) startTranscriber();
+}
+transcribeToggle.checked = transcribeEnabled();
+speechToggle.checked = transcribeEnabled();
+transcribeToggle.onchange = () => setSpeechListen(transcribeToggle.checked);
+speechToggle.onchange = () => setSpeechListen(speechToggle.checked);
+
+// restore saved provider/model/voice
+providerSelect.value = localStorage.getItem(LS_PROVIDER) || "fish";
+modelSelect.value = localStorage.getItem(LS_MODEL) || "s3-pro-free";
+voiceInput.value = "";
+providerSelect.onchange();
+
+refreshMute();
+refreshKeyState();
+window.JARVIS = { ask: askJarvis, speak, startVoiceLoop, popout: openPopout, watch: startWatch, unwatch: stopWatch, listen: () => listenBtn.click(), unlisten: stopListeningMic, get isPopout() { return isPopout; } };
+if (!orbRaf) orbRaf = requestAnimationFrame(drawOrb); // ring breathes from the moment he loads
+loadMemory().finally(() => {
+  if (!audioOn) addMsg("sys", "Voice is currently OFF on this device, sir — tap “🔊 Voice: ON” above Settings to hear me, or Test voice in Settings.");
+  addMsg("sys", "Good day, sir. I am JARVIS. Set up voice in Settings (the Jarvis voice is built in), then toggle VOICE MODE for a hands-free call — or simply type below.");
+  if (!busy) setStatus(idleStatus(), false);
+});
+if (isPopout) addMsg("sys", "Pop-out window afloat, sir — orb and chat only, in step with the main window.");
+</script>
+
+<!-- classic JARVIS (populated by copy) -->
